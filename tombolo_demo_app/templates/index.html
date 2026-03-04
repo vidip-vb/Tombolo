@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robeson House - Deals Available (Demo)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <h1>Robeson House - Deals Available (Demo)</h1>
+      <p class="hero-copy">
+        Pick any deal(s) you would like to join. This is a demo to see what sort of products you would be interested in
+        (you cannot purchase anything at the moment). If you are not interested in any deal, you can simply leave the page.
+      </p>
+      <div class="timer-wrap">
+        <span>Deal window ends in:</span>
+        <strong id="countdown" data-end="{{ deal_end_iso }}">--:--:--</strong>
+      </div>
+    </header>
+
+    <section class="grid">
+      {% for d in deals %}
+      <article class="deal-card" id="deal-{{ d.id }}">
+        <div class="card-top">
+          <span class="badge badge-savings">-{{ d.avg_savings_pct }}%</span>
+          {% if d.threshold_current >= d.threshold_total %}
+          <span class="badge badge-unlocked">UNLOCKED</span>
+          {% endif %}
+        </div>
+
+        <div class="image-wrap">
+          <img src="{{ d.image_url }}" alt="{{ d.name }}">
+          <div class="join-overlay">
+            <button type="button" class="join-cta" data-product="{{ d.id }}">Join Deal</button>
+          </div>
+          <div class="qty-picker qty-popover" id="picker-{{ d.id }}" hidden>
+            <label for="qty-{{ d.id }}">Select quantity (0-3):</label>
+            <select id="qty-{{ d.id }}">
+              <option value="0">0</option>
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+            <button type="button" class="confirm-join" data-product="{{ d.id }}">Confirm</button>
+          </div>
+        </div>
+
+        <h2>{{ d.name }}</h2>
+        <p class="qty">{{ d.quantity_label }}</p>
+        <p class="price">£{{ "%.2f"|format(d.price) }}</p>
+        <p class="eta">{{ d.eta_days }}</p>
+
+        <table class="compare-table">
+          <tr>
+            <th>Amazon</th>
+            <th>ASDA</th>
+          </tr>
+          <tr>
+            <td>£{{ "%.2f"|format(d.amazon_price) }}</td>
+            <td>£{{ "%.2f"|format(d.asda_price) }}</td>
+          </tr>
+        </table>
+
+        <div class="progress-head">
+          <span><strong id="joined-{{ d.id }}">{{ d.threshold_current }}</strong> joined</span>
+          <span>Only <strong id="left-{{ d.id }}">{{ d.threshold_total - d.threshold_current }}</strong> left</span>
+        </div>
+        <progress id="prog-{{ d.id }}" value="{{ d.threshold_current }}" max="{{ d.threshold_total }}"></progress>
+        <div class="progress-foot">
+          <span></span>
+          <span>{{ d.time_limit_days }} day limit</span>
+        </div>
+
+
+      </article>
+      {% endfor %}
+    </section>
+  </main>
+
+  <script>
+    const joinedByProduct = new Map();
+
+    async function track(event, productId = null, metadata = {}) {
+      try {
+        await fetch("/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event, product_id: productId, metadata })
+        });
+      } catch (_) {}
+    }
+
+    function updateProgress(productId, qty) {
+      const prog = document.getElementById(`prog-${productId}`);
+      const joined = document.getElementById(`joined-${productId}`);
+      const left = document.getElementById(`left-${productId}`);
+      if (!prog || !joined || !left) return;
+
+      const next = Math.min(Number(prog.value) + qty, Number(prog.max));
+      prog.value = next;
+      const existing = Number(joined.textContent) || 0;
+      joined.textContent = String(existing + qty);
+      left.textContent = String(Math.max(0, Number(prog.max) - next));
+    }
+
+    document.querySelectorAll(".join-cta").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const productId = btn.dataset.product;
+        const picker = document.getElementById(`picker-${productId}`);
+        picker.hidden = !picker.hidden;
+      });
+    });
+
+    document.querySelectorAll(".confirm-join").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const productId = btn.dataset.product;
+        if (joinedByProduct.has(productId)) return;
+
+        const qtySelect = document.getElementById(`qty-${productId}`);
+        const qty = Number(qtySelect.value);
+        if (qty < 1 || qty > 3) {
+          return;
+        }
+
+        joinedByProduct.set(productId, qty);
+        updateProgress(productId, qty);
+        document.getElementById(`picker-${productId}`).hidden = true;
+
+        const cta = document.querySelector(`.join-cta[data-product="${productId}"]`);
+        if (cta) {
+          cta.disabled = true;
+          cta.textContent = `Joined (${qty})`;
+        }
+
+        await track("join_click", productId, { quantity: qty, source: "hover_join_button" });
+      });
+    });
+
+
+    document.addEventListener("click", (e) => {
+      document.querySelectorAll(".qty-popover").forEach(p => {
+        const productId = p.id.replace("picker-", "");
+        const cta = document.querySelector(`.join-cta[data-product="${productId}"]`);
+        if (!p.hidden && cta && !p.contains(e.target) && !cta.contains(e.target)) {
+          p.hidden = true;
+        }
+      });
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (joinedByProduct.size === 0) {
+        const payload = JSON.stringify({ event: "exit_without_join", metadata: { reason: "left_without_action" } });
+        navigator.sendBeacon("/track", new Blob([payload], { type: "application/json" }));
+      }
+    });
+
+    function startCountdown() {
+      const el = document.getElementById("countdown");
+      const end = new Date(el.dataset.end).getTime();
+      let sent = false;
+
+      function tick() {
+        const diff = end - Date.now();
+        if (diff <= 0) {
+          el.textContent = "00:00:00";
+          if (!sent) {
+            sent = true;
+            track("countdown_expired");
+          }
+          return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        el.textContent = `${d}d ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    startCountdown();
+  </script>
+</body>
+</html>
