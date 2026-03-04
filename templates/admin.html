@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tombolo Demo Admin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <h1>Analytics Dashboard</h1>
+      <p>Demo event totals and live threshold effect including joins.</p>
+      <p><a href="/">Back to demo</a> | <a href="/export.csv">Export CSV</a></p>
+    </header>
+
+    <section class="grid">
+      {% for d in deals %}
+      <article class="card">
+        <h2>{{ d.name }}</h2>
+        <p class="small">Joins logged: <strong>{{ d.joins }}</strong></p>
+        <p class="small">Effective committed: <strong>{{ d.effective }}</strong> / {{ d.threshold_total }}</p>
+        <progress value="{{ d.effective }}" max="{{ d.threshold_total }}"></progress>
+        <p class="small">{{ d.effective_pct }}% of threshold</p>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section>
+      <h2>Raw Event Summary</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Product</th>
+            <th>Count</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in summary %}
+          <tr>
+            <td>{{ r["event"] }}</td>
+            <td>{{ r["product_id"] or "-" }}</td>
+            <td>{{ r["n"] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
