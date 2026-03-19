@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import csv
 import json
 import sqlite3
 import uuid
@@ -77,8 +76,24 @@ def create_app() -> Flask:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS app_state (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                )
+                """
+            )
             conn.execute("CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_events_event ON events(event)")
+
+            # Persist one shared deal window end timestamp so refreshes don't reset timer.
+            existing = conn.execute("SELECT value FROM app_state WHERE key = 'deal_end_utc'").fetchone()
+            if existing is None:
+                conn.execute(
+                    "INSERT INTO app_state (key, value) VALUES (?, ?)",
+                    ("deal_end_utc", (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()),
+                )
             conn.commit()
 
     def get_db() -> sqlite3.Connection:
@@ -111,27 +126,178 @@ def create_app() -> Flask:
         )
         db.commit()
 
+    def get_deal_end_iso() -> str:
+        db = get_db()
+        row = db.execute("SELECT value FROM app_state WHERE key = 'deal_end_utc'").fetchone()
+        if row and row["value"]:
+            return str(row["value"])
+        # Fallback safety (should not happen after init_db).
+        fallback = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        db.execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)", ("deal_end_utc", fallback))
+        db.commit()
+        return fallback
+
+    def get_joined_quantities() -> dict[str, int]:
+        """
+        Sum confirmed joined quantity per product from tracked join events.
+        Falls back to +1 if quantity metadata is missing/invalid.
+        """
+        db = get_db()
+        rows = db.execute(
+            """
+            SELECT product_id, metadata_json
+            FROM events
+            WHERE event = 'join_click'
+              AND product_id IS NOT NULL
+            """
+        ).fetchall()
+
+        totals = {d["id"]: 0 for d in DEALS}
+        for row in rows:
+            pid = row["product_id"]
+            if pid not in totals:
+                continue
+
+            qty = 1
+            raw_meta = row["metadata_json"] or "{}"
+            try:
+                meta = json.loads(raw_meta)
+                if isinstance(meta, dict):
+                    raw_qty = meta.get("quantity", 1)
+                    qty = int(raw_qty)
+            except (ValueError, TypeError, json.JSONDecodeError):
+                qty = 1
+
+            # Guardrails: UI only allows 1..3.
+            qty = max(1, min(qty, 3))
+            totals[pid] += qty
+
+        return totals
+
+    def get_quantity_distribution_by_product() -> dict[str, dict[int, int]]:
+        """
+        Return distribution of confirmed quantities (1/2/3) per product.
+        """
+        db = get_db()
+        rows = db.execute(
+            """
+            SELECT product_id, metadata_json
+            FROM events
+            WHERE event = 'join_click'
+              AND product_id IS NOT NULL
+            """
+        ).fetchall()
+
+        dist: dict[str, dict[int, int]] = {d["id"]: {1: 0, 2: 0, 3: 0} for d in DEALS}
+        for row in rows:
+            pid = row["product_id"]
+            if pid not in dist:
+                continue
+            qty = 1
+            try:
+                meta = json.loads(row["metadata_json"] or "{}")
+                if isinstance(meta, dict):
+                    qty = int(meta.get("quantity", 1))
+            except (ValueError, TypeError, json.JSONDecodeError):
+                qty = 1
+            qty = max(1, min(qty, 3))
+            dist[pid][qty] += 1
+        return dist
+
+    def get_session_quantity_distribution() -> dict[str, int]:
+        """
+        Bucket total committed quantity per session:
+        1, 2, 3, 4-5, 6+
+        """
+        db = get_db()
+        rows = db.execute(
+            """
+            SELECT session_id, metadata_json
+            FROM events
+            WHERE event = 'join_click'
+            """
+        ).fetchall()
+
+        totals_by_session: dict[str, int] = {}
+        for row in rows:
+            sid = str(row["session_id"])
+            qty = 1
+            try:
+                meta = json.loads(row["metadata_json"] or "{}")
+                if isinstance(meta, dict):
+                    qty = int(meta.get("quantity", 1))
+            except (ValueError, TypeError, json.JSONDecodeError):
+                qty = 1
+            qty = max(1, min(qty, 3))
+            totals_by_session[sid] = totals_by_session.get(sid, 0) + qty
+
+        buckets = {"1": 0, "2": 0, "3": 0, "4-5": 0, "6+": 0}
+        for total in totals_by_session.values():
+            if total == 1:
+                buckets["1"] += 1
+            elif total == 2:
+                buckets["2"] += 1
+            elif total == 3:
+                buckets["3"] += 1
+            elif total <= 5:
+                buckets["4-5"] += 1
+            else:
+                buckets["6+"] += 1
+        return buckets
+
     def ensure_session_id() -> str:
         sid = request.cookies.get("tombolo_session_id")
         if sid:
             return sid
         return str(uuid.uuid4())
 
+    def csv_response(rows: list[dict[str, Any]], header: list[str], filename: str) -> Response:
+        out = [",".join(header)]
+        for row in rows:
+            vals = [row.get(k, "") for k in header]
+            quoted = []
+            for v in vals:
+                s = str(v).replace('"', '""')
+                quoted.append(f'"{s}"')
+            out.append(",".join(quoted))
+        return Response(
+            "\n".join(out),
+            mimetype="text/csv",
+            headers={"Content-Disposition": f"attachment; filename={filename}"},
+        )
+
+    def parse_metadata(raw: str | None) -> dict[str, Any]:
+        if not raw:
+            return {}
+        try:
+            data = json.loads(raw)
+            return data if isinstance(data, dict) else {}
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return {}
+
+    def device_type_from_ua(ua: str) -> str:
+        u = (ua or "").lower()
+        mobile_markers = ["iphone", "android", "mobile", "ipad"]
+        return "mobile" if any(m in u for m in mobile_markers) else "desktop"
+
     @app.route("/")
     def index() -> Response:
         session_id = ensure_session_id()
         now = datetime.now(timezone.utc)
+        joined_qty = get_joined_quantities()
+        deal_end_iso = get_deal_end_iso()
         deals_enriched = []
         for d in DEALS:
+            effective_current = int(d["threshold_current"]) + int(joined_qty.get(d["id"], 0))
             avg_comp = (float(d["amazon_price"]) + float(d["asda_price"])) / 2.0
             avg_savings = (1 - (float(d["price"]) / avg_comp)) * 100 if avg_comp > 0 else 0
-            deals_enriched.append({**d, "avg_savings_pct": round(avg_savings)})
+            deals_enriched.append({**d, "threshold_current": effective_current, "avg_savings_pct": round(avg_savings)})
         view_response = make_response(
             render_template(
                 "index.html",
                 deals=deals_enriched,
                 now_iso=now.isoformat(),
-                deal_end_iso=(now + timedelta(days=7)).isoformat(),
+                deal_end_iso=deal_end_iso,
             )
         )
         if not request.cookies.get("tombolo_session_id"):
@@ -148,7 +314,7 @@ def create_app() -> Flask:
         product_id = payload.get("product_id")
         metadata = payload.get("metadata")
 
-        allowed = {"join_click", "no_deal_click", "exit_without_join", "countdown_expired"}
+        allowed = {"join_click", "no_deal_click", "exit_without_join", "countdown_expired", "dropoff_step"}
         if event not in allowed:
             return {"status": "ignored"}, 400
 
@@ -167,19 +333,49 @@ def create_app() -> Flask:
             """
         ).fetchall()
 
-        deal_counts = {d["id"]: {"joins": 0} for d in DEALS}
+        joined_qty = get_joined_quantities()
+        qty_dist = get_quantity_distribution_by_product()
+        session_qty_dist = get_session_quantity_distribution()
+        deal_counts = {d["id"]: {"join_events": 0, "joins_qty": int(joined_qty.get(d["id"], 0))} for d in DEALS}
         for row in summary:
             if row["event"] == "join_click" and row["product_id"] in deal_counts:
-                deal_counts[row["product_id"]]["joins"] = row["n"]
+                deal_counts[row["product_id"]]["join_events"] = row["n"]
 
         deal_view = []
         for d in DEALS:
-            joins = deal_counts[d["id"]]["joins"]
+            joins = deal_counts[d["id"]]["joins_qty"]
             effective = d["threshold_current"] + joins
             pct = round(min(effective / d["threshold_total"], 1.0) * 100, 1)
-            deal_view.append({**d, "joins": joins, "effective": effective, "effective_pct": pct})
+            deal_view.append(
+                {
+                    **d,
+                    "joins": joins,
+                    "join_events": deal_counts[d["id"]]["join_events"],
+                    "qty_1": qty_dist[d["id"]][1],
+                    "qty_2": qty_dist[d["id"]][2],
+                    "qty_3": qty_dist[d["id"]][3],
+                    "effective": effective,
+                    "effective_pct": pct,
+                }
+            )
 
-        return render_template("admin.html", summary=summary, deals=deal_view)
+        return render_template("admin.html", summary=summary, deals=deal_view, session_qty_dist=session_qty_dist)
+
+    @app.route("/admin/reset", methods=["POST"])
+    def admin_reset() -> Response:
+        """
+        Reset pilot analytics state:
+        - clears all tracked events
+        - resets shared deal window end to now + 7 days
+        """
+        db = get_db()
+        db.execute("DELETE FROM events")
+        db.execute(
+            "INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)",
+            ("deal_end_utc", (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()),
+        )
+        db.commit()
+        return redirect(url_for("admin"))
 
     @app.route("/export.csv")
     def export_csv() -> Response:
@@ -191,23 +387,80 @@ def create_app() -> Flask:
             ORDER BY id ASC
             """
         ).fetchall()
-
-        output = []
         header = ["id", "ts_utc", "session_id", "event", "product_id", "metadata_json", "user_agent"]
-        output.append(",".join(header))
+        payload_rows = []
         for row in rows:
-            fields = [row[k] if row[k] is not None else "" for k in header]
-            quoted = []
-            for f in fields:
-                s = str(f).replace('"', '""')
-                quoted.append(f'"{s}"')
-            output.append(",".join(quoted))
+            payload_rows.append({k: (row[k] if row[k] is not None else "") for k in header})
+        return csv_response(payload_rows, header, "tombolo_events.csv")
 
-        return Response(
-            "\n".join(output),
-            mimetype="text/csv",
-            headers={"Content-Disposition": "attachment; filename=tombolo_events.csv"},
-        )
+    @app.route("/export_analysis.csv")
+    def export_analysis_csv() -> Response:
+        """
+        Cleaner analysis export:
+        one row per tracked event with flattened metadata + useful derived columns.
+        """
+        db = get_db()
+        rows = db.execute(
+            """
+            SELECT id, ts_utc, session_id, event, product_id, metadata_json, user_agent
+            FROM events
+            ORDER BY id ASC
+            """
+        ).fetchall()
+
+        payload_rows: list[dict[str, Any]] = []
+        for row in rows:
+            meta = parse_metadata(row["metadata_json"])
+            qty = meta.get("quantity", "")
+            try:
+                qty = int(qty) if qty != "" else ""
+            except (TypeError, ValueError):
+                qty = ""
+
+            ts_utc = str(row["ts_utc"] or "")
+            event_date = ts_utc[:10] if len(ts_utc) >= 10 else ""
+            event_hour_utc = ts_utc[11:13] if len(ts_utc) >= 13 else ""
+            ua = row["user_agent"] or ""
+            event = row["event"] or ""
+
+            payload_rows.append(
+                {
+                    "id": row["id"],
+                    "ts_utc": ts_utc,
+                    "event_date_utc": event_date,
+                    "event_hour_utc": event_hour_utc,
+                    "session_id": row["session_id"] or "",
+                    "event": event,
+                    "product_id": row["product_id"] or "",
+                    "quantity": qty,
+                    "step": meta.get("step", ""),
+                    "source": meta.get("source", ""),
+                    "reason": meta.get("reason", ""),
+                    "device_type": device_type_from_ua(ua),
+                    "is_join_event": 1 if event == "join_click" else 0,
+                    "join_qty": qty if event == "join_click" and isinstance(qty, int) else 0,
+                    "metadata_json": row["metadata_json"] or "",
+                }
+            )
+
+        header = [
+            "id",
+            "ts_utc",
+            "event_date_utc",
+            "event_hour_utc",
+            "session_id",
+            "event",
+            "product_id",
+            "quantity",
+            "step",
+            "source",
+            "reason",
+            "device_type",
+            "is_join_event",
+            "join_qty",
+            "metadata_json",
+        ]
+        return csv_response(payload_rows, header, "tombolo_events_analysis.csv")
 
     @app.route("/healthz")
     def healthz() -> tuple[dict[str, str], int]:

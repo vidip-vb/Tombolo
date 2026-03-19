@@ -22,6 +22,22 @@ body {
   line-height: 1.4;
 }
 
+.hero-intro {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.hero-points {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.35;
+}
+
+.hero-points li {
+  margin: 2px 0;
+}
+
 .timer-wrap {
   margin-top: 12px;
   display: inline-flex;
@@ -43,7 +59,7 @@ body {
   background: #fff;
   border: 1px solid #d8ddea;
   border-radius: 16px;
-  padding: 12px;
+  padding: 14px;
   box-shadow: 0 6px 18px rgba(26, 36, 58, 0.06);
   display: flex;
   flex-direction: column;
@@ -122,39 +138,39 @@ body {
 }
 
 .deal-card h2 {
-  margin: 12px 0 0;
+  margin: 12px 0 2px;
   font-size: 1.35rem;
-  min-height: 70px;
+  min-height: 0;
   line-height: 1.15;
 }
 
 .qty {
   margin: 2px 0 0;
   color: #5a677f;
-  min-height: 48px;
+  min-height: 0;
+  line-height: 1.25;
 }
 
 .price {
-  margin: 4px 0 0;
+  margin: 8px 0 0;
   color: #da3f3f;
   font-size: 2rem;
   font-weight: 800;
-  min-height: 48px;
-  display: flex;
-  align-items: flex-end;
+  min-height: 0;
+  display: block;
 }
 
 .eta {
-  margin: 2px 0 6px;
+  margin: 6px 0 8px;
   color: #0a6d88;
   font-weight: 600;
-  min-height: 30px;
+  min-height: 0;
 }
 
 .compare-table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 0.92rem;
   table-layout: fixed;
 }
@@ -167,7 +183,7 @@ body {
 }
 
 .progress-head {
-  margin-top: 10px;
+  margin-top: 12px;
   display: flex;
   justify-content: space-between;
   font-size: 0.92rem;
@@ -238,14 +254,29 @@ progress {
   .container { padding: 10px 10px 20px; }
 
   .hero h1 {
-    font-size: 1.2rem;
-    margin-bottom: 4px;
-    line-height: 1.2;
+    font-size: 0.98rem;
+    margin-bottom: 6px;
+    line-height: 1.18;
+    letter-spacing: 0;
   }
 
   .hero-copy {
-    font-size: 0.9rem;
-    line-height: 1.3;
+    font-size: 0.84rem;
+    line-height: 1.28;
+    margin: 0;
+  }
+
+  .hero-intro {
+    font-size: 0.84rem;
+    line-height: 1.28;
+    margin: 0;
+  }
+
+  .hero-points {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 0.8rem;
+    line-height: 1.25;
   }
 
   .timer-wrap {
@@ -258,13 +289,13 @@ progress {
 
   .grid {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 12px;
     margin-top: 10px;
   }
 
   .deal-card {
     display: grid;
-    grid-template-columns: 112px 1fr;
+    grid-template-columns: 146px 1fr;
     grid-template-areas:
       "top top"
       "img title"
@@ -272,13 +303,13 @@ progress {
       "img price"
       "img eta"
       "img compare"
-      "img phead"
-      "img pbar"
-      "img pfoot";
-    column-gap: 10px;
+      "phead phead"
+      "pbar pbar"
+      "pfoot pfoot";
+    column-gap: 12px;
     row-gap: 4px;
     padding: 10px;
-    border-radius: 12px;
+    border-radius: 14px;
     align-items: start;
     height: auto;
   }
@@ -290,8 +321,8 @@ progress {
   }
 
   .badge {
-    font-size: 0.75rem;
-    padding: 4px 7px;
+    font-size: 0.78rem;
+    padding: 5px 8px;
     border-radius: 8px;
   }
 
@@ -300,115 +331,150 @@ progress {
     margin-top: 0;
     border-radius: 10px;
     overflow: visible;
+    display: block;
+    height: auto;
+    min-height: 0;
+    border: 0;
+    background: transparent;
   }
 
   .image-wrap img {
     width: 100%;
-    aspect-ratio: 1 / 1;
+    height: 174px;
     object-fit: contain;
     background: #fff;
     border-radius: 10px;
+    border: 1px solid #e1e6f0;
+    display: block;
   }
 
   .join-overlay {
     opacity: 1;
     position: static;
     margin-top: 6px;
+    padding-top: 0;
   }
 
   .join-cta {
     width: 100%;
     max-width: none;
-    padding: 8px 10px;
+    padding: 9px 10px;
     font-size: 0.88rem;
-    border-radius: 8px;
+    border-radius: 10px;
   }
 
   .deal-card h2 {
     grid-area: title;
     min-height: 0;
     margin: 0;
-    font-size: 1.05rem;
-    line-height: 1.2;
+    font-size: 0.94rem;
+    line-height: 1.18;
   }
 
   .qty {
     grid-area: qty;
     min-height: 0;
     margin: 0;
-    font-size: 0.9rem;
-    line-height: 1.25;
+    font-size: 0.8rem;
+    line-height: 1.2;
   }
 
   .price {
     grid-area: price;
     min-height: 0;
-    margin: 0;
-    font-size: 1.9rem;
+    margin: 2px 0 0;
+    font-size: 1.75rem;
     line-height: 1;
   }
 
   .eta {
     grid-area: eta;
     min-height: 0;
-    margin: 0;
-    font-size: 0.9rem;
+    margin: 2px 0 0;
+    font-size: 0.8rem;
   }
 
   .compare-table {
     grid-area: compare;
-    font-size: 0.84rem;
-    margin-top: 2px;
+    font-size: 0.8rem;
+    margin-top: 4px;
     table-layout: fixed;
   }
 
   .compare-table th,
   .compare-table td {
-    padding: 5px 6px;
+    padding: 5px;
   }
 
   .progress-head {
     grid-area: phead;
-    margin-top: 4px;
-    font-size: 0.88rem;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid #e1e6f0;
+    font-size: 0.82rem;
+    grid-column: 1 / -1;
   }
 
   .deal-card progress {
     grid-area: pbar;
     margin-top: 0;
     height: 10px;
+    width: 100%;
+    grid-column: 1 / -1;
   }
 
   .progress-foot {
     grid-area: pfoot;
-    margin-top: 2px;
-    font-size: 0.86rem;
+    margin-top: 3px;
+    font-size: 0.8rem;
+    grid-column: 1 / -1;
   }
 
   .qty-popover {
     position: absolute;
-    left: 0;
-    right: 0;
-    width: auto;
+    left: 50%;
+    right: auto;
+    width: min(240px, 90%);
     max-width: none;
-    transform: none;
-    bottom: 40px;
+    transform: translateX(-50%);
+    bottom: 56px;
     z-index: 8;
+    margin-top: 0;
   }
 
   .qty-picker {
     padding: 8px;
     gap: 6px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
   }
 
   .qty-picker label {
     width: 100%;
-    font-size: 0.82rem;
+    font-size: 0.75rem;
+    line-height: 1.1;
+    margin: 0;
   }
 
   .qty-picker select,
   .confirm-join {
-    font-size: 0.9rem;
+    font-size: 0.88rem;
+  }
+
+  .qty-picker select {
+    min-height: 36px;
+  }
+
+  .confirm-join {
+    min-height: 36px;
+    padding: 8px 10px;
+    border-radius: 9px;
   }
 }
 
+
+
+
+
+/* mobile-layout-v20260319b */

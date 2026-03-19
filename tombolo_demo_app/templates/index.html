@@ -4,16 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Robeson House - Deals Available (Demo)</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260319b') }}">
 </head>
 <body>
   <main class="container">
     <header class="hero">
-      <h1>Robeson House - Deals Available (Demo)</h1>
-      <p class="hero-copy">
-        Pick any deal(s) you would like to join. This is a demo to see what sort of products you would be interested in
-        (you cannot purchase anything at the moment). If you are not interested in any deal, you can simply leave the page.
+      <h1>Robeson House (Demo) - Deals Available</h1>
+      <p class="hero-intro">
+        Pilot study: testing whether students will commit early to lower prices on non-urgent essentials.
       </p>
+      <ul class="hero-points">
+        <li>Pick any deal(s) to join. This is a demo only (no purchase now).</li>
+        <li>You are only charged if a deal hits its threshold.</li>
+        <li>Delivery is typically 3-5 days after the threshold is met (it can be met at any time before the deal timer ends).</li>
+        <li>Not interested? Just leave the page.</li>
+      </ul>
       <div class="timer-wrap">
         <span>Deal window ends in:</span>
         <strong id="countdown" data-end="{{ deal_end_iso }}">--:--:--</strong>
@@ -36,7 +41,7 @@
             <button type="button" class="join-cta" data-product="{{ d.id }}">Join Deal</button>
           </div>
           <div class="qty-picker qty-popover" id="picker-{{ d.id }}" hidden>
-            <label for="qty-{{ d.id }}">Select quantity (0-3):</label>
+            <label for="qty-{{ d.id }}">Select qty (0-3)</label>
             <select id="qty-{{ d.id }}">
               <option value="0">0</option>
               <option value="1" selected>1</option>
@@ -81,6 +86,7 @@
 
   <script>
     const joinedByProduct = new Map();
+    const pickerOpenedByProduct = new Set();
 
     async function track(event, productId = null, metadata = {}) {
       try {
@@ -106,10 +112,15 @@
     }
 
     document.querySelectorAll(".join-cta").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const productId = btn.dataset.product;
         const picker = document.getElementById(`picker-${productId}`);
+        const willOpen = picker.hidden;
         picker.hidden = !picker.hidden;
+        if (willOpen) {
+          pickerOpenedByProduct.add(productId);
+          await track("dropoff_step", productId, { step: "opened_qty_picker" });
+        }
       });
     });
 
@@ -127,6 +138,7 @@
         joinedByProduct.set(productId, qty);
         updateProgress(productId, qty);
         document.getElementById(`picker-${productId}`).hidden = true;
+        pickerOpenedByProduct.delete(productId);
 
         const cta = document.querySelector(`.join-cta[data-product="${productId}"]`);
         if (cta) {
@@ -145,6 +157,10 @@
         const cta = document.querySelector(`.join-cta[data-product="${productId}"]`);
         if (!p.hidden && cta && !p.contains(e.target) && !cta.contains(e.target)) {
           p.hidden = true;
+          if (!joinedByProduct.has(productId) && pickerOpenedByProduct.has(productId)) {
+            pickerOpenedByProduct.delete(productId);
+            track("dropoff_step", productId, { step: "closed_picker_no_confirm" });
+          }
         }
       });
     });
@@ -153,6 +169,16 @@
       if (joinedByProduct.size === 0) {
         const payload = JSON.stringify({ event: "exit_without_join", metadata: { reason: "left_without_action" } });
         navigator.sendBeacon("/track", new Blob([payload], { type: "application/json" }));
+        if (pickerOpenedByProduct.size > 0) {
+          pickerOpenedByProduct.forEach((productId) => {
+            const dropoffPayload = JSON.stringify({
+              event: "dropoff_step",
+              product_id: productId,
+              metadata: { step: "left_after_open_no_confirm" }
+            });
+            navigator.sendBeacon("/track", new Blob([dropoffPayload], { type: "application/json" }));
+          });
+        }
       }
     });
 

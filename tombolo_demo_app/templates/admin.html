@@ -11,7 +11,14 @@
     <header class="hero">
       <h1>Analytics Dashboard</h1>
       <p>Demo event totals and live threshold effect including joins.</p>
-      <p><a href="/">Back to demo</a> | <a href="/export.csv">Export CSV</a></p>
+      <p>
+        <a href="/">Back to demo</a> |
+        <a href="/export.csv">Export CSV (raw)</a> |
+        <a href="/export_analysis.csv">Export CSV (analysis)</a>
+      </p>
+      <form method="post" action="/admin/reset" onsubmit="return confirm('Reset analytics and timer? This cannot be undone.');">
+        <button type="submit" class="confirm-join">Reset Pilot Data</button>
+      </form>
     </header>
 
     <section class="grid">
@@ -19,11 +26,32 @@
       <article class="card">
         <h2>{{ d.name }}</h2>
         <p class="small">Joins logged: <strong>{{ d.joins }}</strong></p>
+        <p class="small">Join events: <strong>{{ d.join_events }}</strong></p>
+        <p class="small">Qty split: <strong>1x={{ d.qty_1 }}</strong>, <strong>2x={{ d.qty_2 }}</strong>, <strong>3x={{ d.qty_3 }}</strong></p>
         <p class="small">Effective committed: <strong>{{ d.effective }}</strong> / {{ d.threshold_total }}</p>
         <progress value="{{ d.effective }}" max="{{ d.threshold_total }}"></progress>
         <p class="small">{{ d.effective_pct }}% of threshold</p>
       </article>
       {% endfor %}
+    </section>
+
+    <section>
+      <h2>Quantity Per User (Session) Distribution</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Total Qty Committed Across Deals</th>
+            <th>Users (Sessions)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>{{ session_qty_dist["1"] }}</td></tr>
+          <tr><td>2</td><td>{{ session_qty_dist["2"] }}</td></tr>
+          <tr><td>3</td><td>{{ session_qty_dist["3"] }}</td></tr>
+          <tr><td>4-5</td><td>{{ session_qty_dist["4-5"] }}</td></tr>
+          <tr><td>6+</td><td>{{ session_qty_dist["6+"] }}</td></tr>
+        </tbody>
+      </table>
     </section>
 
     <section>
