@@ -232,3 +232,183 @@ progress {
 .qty-picker[hidden] {
   display: none !important;
 }
+
+
+@media (max-width: 768px) {
+  .container { padding: 10px 10px 20px; }
+
+  .hero h1 {
+    font-size: 1.2rem;
+    margin-bottom: 4px;
+    line-height: 1.2;
+  }
+
+  .hero-copy {
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+
+  .timer-wrap {
+    width: 100%;
+    justify-content: space-between;
+    box-sizing: border-box;
+    margin-top: 8px;
+    font-size: 0.82rem;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .deal-card {
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    grid-template-areas:
+      "top top"
+      "img title"
+      "img qty"
+      "img price"
+      "img eta"
+      "img compare"
+      "img phead"
+      "img pbar"
+      "img pfoot";
+    column-gap: 10px;
+    row-gap: 4px;
+    padding: 10px;
+    border-radius: 12px;
+    align-items: start;
+    height: auto;
+  }
+
+  .card-top {
+    grid-area: top;
+    min-height: 24px;
+    margin-bottom: 2px;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 4px 7px;
+    border-radius: 8px;
+  }
+
+  .image-wrap {
+    grid-area: img;
+    margin-top: 0;
+    border-radius: 10px;
+    overflow: visible;
+  }
+
+  .image-wrap img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 10px;
+  }
+
+  .join-overlay {
+    opacity: 1;
+    position: static;
+    margin-top: 6px;
+  }
+
+  .join-cta {
+    width: 100%;
+    max-width: none;
+    padding: 8px 10px;
+    font-size: 0.88rem;
+    border-radius: 8px;
+  }
+
+  .deal-card h2 {
+    grid-area: title;
+    min-height: 0;
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.2;
+  }
+
+  .qty {
+    grid-area: qty;
+    min-height: 0;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.25;
+  }
+
+  .price {
+    grid-area: price;
+    min-height: 0;
+    margin: 0;
+    font-size: 1.9rem;
+    line-height: 1;
+  }
+
+  .eta {
+    grid-area: eta;
+    min-height: 0;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  .compare-table {
+    grid-area: compare;
+    font-size: 0.84rem;
+    margin-top: 2px;
+    table-layout: fixed;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 5px 6px;
+  }
+
+  .progress-head {
+    grid-area: phead;
+    margin-top: 4px;
+    font-size: 0.88rem;
+  }
+
+  .deal-card progress {
+    grid-area: pbar;
+    margin-top: 0;
+    height: 10px;
+  }
+
+  .progress-foot {
+    grid-area: pfoot;
+    margin-top: 2px;
+    font-size: 0.86rem;
+  }
+
+  .qty-popover {
+    position: absolute;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    transform: none;
+    bottom: 40px;
+    z-index: 8;
+  }
+
+  .qty-picker {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .qty-picker label {
+    width: 100%;
+    font-size: 0.82rem;
+  }
+
+  .qty-picker select,
+  .confirm-join {
+    font-size: 0.9rem;
+  }
+}
+
