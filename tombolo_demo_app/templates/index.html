@@ -11,11 +11,10 @@
     <header class="hero">
       <h1>Robeson House (Demo) - Deals Available</h1>
       <p class="hero-intro">
-        Pilot study: testing whether students will commit early to lower prices on non-urgent essentials.
+        Join a deal to lock in a lower price with delivery included. You'll only pay if enough people join and you choose to check out later.
       </p>
       <ul class="hero-points">
-        <li>Pick any deal(s) to join. This is a demo only (no purchase now).</li>
-        <li>You are only charged if a deal hits its threshold.</li>
+        <li>Part of a student pilot to test new deal formats.</li>
         <li>Delivery is typically 3-5 days after the threshold is met (it can be met at any time before the deal timer ends).</li>
         <li>Not interested? Just leave the page.</li>
       </ul>
@@ -87,6 +86,7 @@
   <script>
     const joinedByProduct = new Map();
     const pickerOpenedByProduct = new Set();
+    const JOINED_ANY_KEY = "tombolo_joined_any";
 
     async function track(event, productId = null, metadata = {}) {
       try {
@@ -136,6 +136,7 @@
         }
 
         joinedByProduct.set(productId, qty);
+        sessionStorage.setItem(JOINED_ANY_KEY, "1");
         updateProgress(productId, qty);
         document.getElementById(`picker-${productId}`).hidden = true;
         pickerOpenedByProduct.delete(productId);
@@ -166,7 +167,8 @@
     });
 
     window.addEventListener("beforeunload", () => {
-      if (joinedByProduct.size === 0) {
+      const joinedAny = sessionStorage.getItem(JOINED_ANY_KEY) === "1";
+      if (!joinedAny) {
         const payload = JSON.stringify({ event: "exit_without_join", metadata: { reason: "left_without_action" } });
         navigator.sendBeacon("/track", new Blob([payload], { type: "application/json" }));
         if (pickerOpenedByProduct.size > 0) {
