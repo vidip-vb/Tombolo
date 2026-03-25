@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -8,10 +9,18 @@ from pathlib import Path
 from typing import Any
 
 from flask import Flask, Response, g, make_response, redirect, render_template, request, url_for
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:
+    psycopg = None
+    dict_row = None
 
 
 APP_DIR = Path(__file__).resolve().parent
 DB_PATH = APP_DIR / "analytics.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+USE_POSTGRES = DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")
 
 
 DEALS: list[dict[str, Any]] = [
@@ -60,46 +69,107 @@ DEALS: list[dict[str, Any]] = [
 def create_app() -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = "demo-only-change-me"
+    app.logger.info("DB mode: %s", "postgres" if USE_POSTGRES else "sqlite")
+
+    def configured_deal_end_iso() -> str:
+        """
+        Optional pin for deal window end (survives container restarts if set in env):
+        DEAL_END_UTC=2026-03-31T23:59:59+00:00
+        """
+        raw = os.getenv("DEAL_END_UTC", "").strip()
+        if not raw:
+            return (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        try:
+            # Validate shape and normalize to ISO text.
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.isoformat()
+        except ValueError:
+            return (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
 
     def init_db() -> None:
-        with sqlite3.connect(DB_PATH) as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS events (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    ts_utc TEXT NOT NULL,
-                    session_id TEXT NOT NULL,
-                    event TEXT NOT NULL,
-                    product_id TEXT,
-                    metadata_json TEXT,
-                    user_agent TEXT
-                )
-                """
-            )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS app_state (
-                    key TEXT PRIMARY KEY,
-                    value TEXT NOT NULL
-                )
-                """
-            )
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id)")
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_events_event ON events(event)")
-
-            # Persist one shared deal window end timestamp so refreshes don't reset timer.
-            existing = conn.execute("SELECT value FROM app_state WHERE key = 'deal_end_utc'").fetchone()
-            if existing is None:
+        if USE_POSTGRES:
+            if psycopg is None:
+                raise RuntimeError("DATABASE_URL is set but psycopg is not installed.")
+            with psycopg.connect(DATABASE_URL, row_factory=dict_row, autocommit=True) as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS events (
+                            id BIGSERIAL PRIMARY KEY,
+                            ts_utc TEXT NOT NULL,
+                            session_id TEXT NOT NULL,
+                            event TEXT NOT NULL,
+                            product_id TEXT,
+                            metadata_json TEXT,
+                            user_agent TEXT
+                        )
+                        """
+                    )
+                    cur.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS app_state (
+                            key TEXT PRIMARY KEY,
+                            value TEXT NOT NULL
+                        )
+                        """
+                    )
+                    cur.execute("CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id)")
+                    cur.execute("CREATE INDEX IF NOT EXISTS idx_events_event ON events(event)")
+                    cur.execute("SELECT value FROM app_state WHERE key = %s", ("deal_end_utc",))
+                    existing = cur.fetchone()
+                    if existing is None:
+                        cur.execute(
+                            """
+                            INSERT INTO app_state (key, value)
+                            VALUES (%s, %s)
+                            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+                            """,
+                            ("deal_end_utc", configured_deal_end_iso()),
+                        )
+        else:
+            with sqlite3.connect(DB_PATH) as conn:
                 conn.execute(
-                    "INSERT INTO app_state (key, value) VALUES (?, ?)",
-                    ("deal_end_utc", (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()),
+                    """
+                    CREATE TABLE IF NOT EXISTS events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        ts_utc TEXT NOT NULL,
+                        session_id TEXT NOT NULL,
+                        event TEXT NOT NULL,
+                        product_id TEXT,
+                        metadata_json TEXT,
+                        user_agent TEXT
+                    )
+                    """
                 )
-            conn.commit()
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS app_state (
+                        key TEXT PRIMARY KEY,
+                        value TEXT NOT NULL
+                    )
+                    """
+                )
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id)")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_events_event ON events(event)")
+                existing = conn.execute("SELECT value FROM app_state WHERE key = ?", ("deal_end_utc",)).fetchone()
+                if existing is None:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)",
+                        ("deal_end_utc", configured_deal_end_iso()),
+                    )
+                conn.commit()
 
-    def get_db() -> sqlite3.Connection:
+    def get_db() -> Any:
         if "db" not in g:
-            g.db = sqlite3.connect(DB_PATH)
-            g.db.row_factory = sqlite3.Row
+            if USE_POSTGRES:
+                if psycopg is None:
+                    raise RuntimeError("DATABASE_URL is set but psycopg is not installed.")
+                g.db = psycopg.connect(DATABASE_URL, row_factory=dict_row, autocommit=True)
+            else:
+                g.db = sqlite3.connect(DB_PATH)
+                g.db.row_factory = sqlite3.Row
         return g.db
 
     @app.teardown_appcontext
@@ -108,9 +178,36 @@ def create_app() -> Flask:
         if db is not None:
             db.close()
 
-    def log_event(session_id: str, event: str, product_id: str | None = None, metadata: dict[str, Any] | None = None) -> None:
+    def _q(sql: str) -> str:
+        return sql.replace("?", "%s") if USE_POSTGRES else sql
+
+    def db_fetchall(sql: str, params: tuple[Any, ...] = ()) -> list[Any]:
         db = get_db()
-        db.execute(
+        if USE_POSTGRES:
+            with db.cursor() as cur:
+                cur.execute(_q(sql), params)
+                return cur.fetchall()
+        return db.execute(_q(sql), params).fetchall()
+
+    def db_fetchone(sql: str, params: tuple[Any, ...] = ()) -> Any:
+        db = get_db()
+        if USE_POSTGRES:
+            with db.cursor() as cur:
+                cur.execute(_q(sql), params)
+                return cur.fetchone()
+        return db.execute(_q(sql), params).fetchone()
+
+    def db_execute(sql: str, params: tuple[Any, ...] = ()) -> None:
+        db = get_db()
+        if USE_POSTGRES:
+            with db.cursor() as cur:
+                cur.execute(_q(sql), params)
+        else:
+            db.execute(_q(sql), params)
+            db.commit()
+
+    def log_event(session_id: str, event: str, product_id: str | None = None, metadata: dict[str, Any] | None = None) -> None:
+        db_execute(
             """
             INSERT INTO events (ts_utc, session_id, event, product_id, metadata_json, user_agent)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -124,17 +221,24 @@ def create_app() -> Flask:
                 request.headers.get("User-Agent", ""),
             ),
         )
-        db.commit()
 
     def get_deal_end_iso() -> str:
-        db = get_db()
-        row = db.execute("SELECT value FROM app_state WHERE key = 'deal_end_utc'").fetchone()
+        row = db_fetchone("SELECT value FROM app_state WHERE key = ?", ("deal_end_utc",))
         if row and row["value"]:
             return str(row["value"])
         # Fallback safety (should not happen after init_db).
-        fallback = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
-        db.execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)", ("deal_end_utc", fallback))
-        db.commit()
+        fallback = configured_deal_end_iso()
+        if USE_POSTGRES:
+            db_execute(
+                """
+                INSERT INTO app_state (key, value)
+                VALUES (?, ?)
+                ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+                """,
+                ("deal_end_utc", fallback),
+            )
+        else:
+            db_execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)", ("deal_end_utc", fallback))
         return fallback
 
     def get_joined_quantities() -> dict[str, int]:
@@ -142,15 +246,14 @@ def create_app() -> Flask:
         Sum confirmed joined quantity per product from tracked join events.
         Falls back to +1 if quantity metadata is missing/invalid.
         """
-        db = get_db()
-        rows = db.execute(
+        rows = db_fetchall(
             """
             SELECT product_id, metadata_json
             FROM events
             WHERE event = 'join_click'
               AND product_id IS NOT NULL
             """
-        ).fetchall()
+        )
 
         totals = {d["id"]: 0 for d in DEALS}
         for row in rows:
@@ -178,15 +281,14 @@ def create_app() -> Flask:
         """
         Return distribution of confirmed quantities (1/2/3) per product.
         """
-        db = get_db()
-        rows = db.execute(
+        rows = db_fetchall(
             """
             SELECT product_id, metadata_json
             FROM events
             WHERE event = 'join_click'
               AND product_id IS NOT NULL
             """
-        ).fetchall()
+        )
 
         dist: dict[str, dict[int, int]] = {d["id"]: {1: 0, 2: 0, 3: 0} for d in DEALS}
         for row in rows:
@@ -209,14 +311,13 @@ def create_app() -> Flask:
         Bucket total committed quantity per session:
         1, 2, 3, 4-5, 6+
         """
-        db = get_db()
-        rows = db.execute(
+        rows = db_fetchall(
             """
             SELECT session_id, metadata_json
             FROM events
             WHERE event = 'join_click'
             """
-        ).fetchall()
+        )
 
         totals_by_session: dict[str, int] = {}
         for row in rows:
@@ -323,15 +424,14 @@ def create_app() -> Flask:
 
     @app.route("/admin")
     def admin() -> str:
-        db = get_db()
-        summary = db.execute(
+        summary = db_fetchall(
             """
             SELECT event, product_id, COUNT(*) AS n
             FROM events
             GROUP BY event, product_id
             ORDER BY event, n DESC
             """
-        ).fetchall()
+        )
 
         joined_qty = get_joined_quantities()
         qty_dist = get_quantity_distribution_by_product()
@@ -368,25 +468,29 @@ def create_app() -> Flask:
         - clears all tracked events
         - resets shared deal window end to now + 7 days
         """
-        db = get_db()
-        db.execute("DELETE FROM events")
-        db.execute(
-            "INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)",
-            ("deal_end_utc", (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()),
-        )
-        db.commit()
+        db_execute("DELETE FROM events")
+        if USE_POSTGRES:
+            db_execute(
+                """
+                INSERT INTO app_state (key, value)
+                VALUES (?, ?)
+                ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+                """,
+                ("deal_end_utc", configured_deal_end_iso()),
+            )
+        else:
+            db_execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)", ("deal_end_utc", configured_deal_end_iso()))
         return redirect(url_for("admin"))
 
     @app.route("/export.csv")
     def export_csv() -> Response:
-        db = get_db()
-        rows = db.execute(
+        rows = db_fetchall(
             """
             SELECT id, ts_utc, session_id, event, product_id, metadata_json, user_agent
             FROM events
             ORDER BY id ASC
             """
-        ).fetchall()
+        )
         header = ["id", "ts_utc", "session_id", "event", "product_id", "metadata_json", "user_agent"]
         payload_rows = []
         for row in rows:
@@ -399,14 +503,13 @@ def create_app() -> Flask:
         Cleaner analysis export:
         one row per tracked event with flattened metadata + useful derived columns.
         """
-        db = get_db()
-        rows = db.execute(
+        rows = db_fetchall(
             """
             SELECT id, ts_utc, session_id, event, product_id, metadata_json, user_agent
             FROM events
             ORDER BY id ASC
             """
-        ).fetchall()
+        )
 
         payload_rows: list[dict[str, Any]] = []
         for row in rows:
@@ -465,6 +568,20 @@ def create_app() -> Flask:
     @app.route("/healthz")
     def healthz() -> tuple[dict[str, str], int]:
         return {"status": "ok"}, 200
+
+    @app.route("/debug_db")
+    def debug_db() -> tuple[dict[str, Any], int]:
+        # Safe operational debug endpoint for pilot setup checks.
+        mode = "postgres" if USE_POSTGRES else "sqlite"
+        db = get_db()
+        event_rows = db_fetchone("SELECT COUNT(*) AS n FROM events")
+        state_rows = db_fetchone("SELECT COUNT(*) AS n FROM app_state")
+        return {
+            "mode": mode,
+            "database_url_set": bool(DATABASE_URL),
+            "event_rows": int(event_rows["n"]) if event_rows and event_rows["n"] is not None else 0,
+            "app_state_rows": int(state_rows["n"]) if state_rows and state_rows["n"] is not None else 0,
+        }, 200
 
     @app.route("/admin/export")
     def admin_export_redirect() -> Response:
