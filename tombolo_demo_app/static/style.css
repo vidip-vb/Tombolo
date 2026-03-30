@@ -9,6 +9,7 @@ body {
   max-width: 1200px;
   margin: 0 auto;
   padding: 20px 16px 40px;
+  position: relative;
 }
 
 .hero-header-row {
@@ -90,9 +91,14 @@ body {
   }
 
   .main-no-interest-wrap {
+    position: absolute;
+    top: 20px;
+    right: 16px;
     margin-top: 0;
     justify-content: flex-end;
     flex-shrink: 0;
+    width: auto;
+    z-index: 1;
   }
 
   .admin-grid {
@@ -614,6 +620,8 @@ tbody tr:last-child td {
 
   .main-no-interest-wrap {
     width: 100%;
+    position: static;
+    margin-top: 18px;
   }
 
   .grid {
@@ -624,7 +632,7 @@ tbody tr:last-child td {
 
   .deal-card {
     display: grid;
-    grid-template-columns: 160px 1fr;
+    grid-template-columns: 168px minmax(0, 1fr);
     grid-template-areas:
       "top top"
       "img title"
@@ -635,9 +643,9 @@ tbody tr:last-child td {
       "img compare"
       "phead phead"
       "pbar pbar";
-    column-gap: 12px;
-    row-gap: 4px;
-    padding: 10px;
+    column-gap: 10px;
+    row-gap: 2px;
+    padding: 10px 10px 9px;
     border-radius: 14px;
     align-items: start;
     height: auto;
@@ -662,11 +670,13 @@ tbody tr:last-child td {
     overflow: hidden;
     border: 1px solid #e1e6f0;
     background: #fff;
+    align-self: stretch;
+    min-height: 214px;
   }
 
   .image-wrap img {
     width: 100%;
-    height: 188px;
+    height: 100%;
     object-fit: cover;
     object-position: center;
     display: block;
@@ -701,9 +711,9 @@ tbody tr:last-child td {
 
   .join-row {
     grid-area: join;
-    margin: 4px 0 0;
+    margin: 2px 0 0;
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: 5px;
   }
 
   .join-row label {
@@ -721,7 +731,7 @@ tbody tr:last-child td {
   .compare-table {
     grid-area: compare;
     font-size: 0.72rem;
-    margin-top: 4px;
+    margin-top: 2px;
   }
 
   .compare-table th,
@@ -731,8 +741,8 @@ tbody tr:last-child td {
 
   .progress-head {
     grid-area: phead;
-    margin-top: 8px;
-    padding-top: 6px;
+    margin-top: 6px;
+    padding-top: 5px;
     border-top: 1px solid #e1e6f0;
     font-size: 0.72rem;
     grid-column: 1 / -1;

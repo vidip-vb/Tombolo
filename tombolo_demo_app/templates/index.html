@@ -25,9 +25,6 @@
           </div>
         </div>
 
-        <section class="no-interest-wrap main-no-interest-wrap">
-          <button type="button" id="no-deal-btn" class="no-deal-btn">None of these deals for me</button>
-        </section>
       </div>
     </header>
 
@@ -78,6 +75,10 @@
         <progress id="prog-{{ d.id }}" value="{{ d.threshold_current }}" max="{{ d.threshold_total }}"></progress>
       </article>
       {% endfor %}
+    </section>
+
+    <section class="no-interest-wrap main-no-interest-wrap">
+      <button type="button" id="no-deal-btn" class="no-deal-btn">None of these deals for me</button>
     </section>
 
   </main>
