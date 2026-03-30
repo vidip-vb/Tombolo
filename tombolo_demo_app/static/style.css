@@ -348,6 +348,10 @@ progress::-moz-progress-bar {
   margin-top: 28px;
 }
 
+.admin-data-grid {
+  row-gap: 32px;
+}
+
 .admin-home-card,
 .admin-data-card {
   gap: 12px;
@@ -758,5 +762,9 @@ tbody tr:last-child td {
 
   .admin-section {
     margin-top: 24px;
+  }
+
+  .admin-data-grid {
+    row-gap: 14px;
   }
 }
