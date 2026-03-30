@@ -52,8 +52,8 @@ DEALS: list[dict[str, Any]] = [
     },
     {
         "id": "adapter",
-        "name": "Status UK Visitor Universal Travel Adapter",
-        "quantity_label": "Works with EU, US, AU, Middle East & Asia plugs (to UK socket)",
+        "name": "Status UK Visitor Travel Adapter",
+        "quantity_label": "Works with EU, US, AU, Middle East & Asia plugs",
         "price": 1.99,
         "amazon_price": 6.99,
         "asda_price": 5.00,

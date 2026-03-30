@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Robeson House - Deals Available (Demo)</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260330b') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260330c') }}">
 </head>
 <body>
   <main class="container">
     <header class="hero">
       <h1>Robeson House (Demo) - Deals Available</h1>
       <p class="hero-intro">
-        Join a deal to lock in a lower price with delivery included. You'll only pay if enough people join and you choose to check out later.
+        Join a deal to lock in a lower price with delivery included. The order is only successful if enough people join.
       </p>
       <ul class="hero-points">
         <li>Part of a student pilot to test new deal formats.</li>
-        <li>Delivery is typically 3-5 days after the threshold is met (it can be met at any time before the deal timer ends).</li>
+        <li>Delivery is typically 3-5 days after the threshold is met (it can be met at any time before the deal window ends).</li>
       </ul>
       <div class="timer-wrap">
         <span>Deal window ends in:</span>
@@ -68,18 +68,11 @@
           <span>Only <strong id="left-{{ d.id }}">{{ d.threshold_total - d.threshold_current }}</strong> left</span>
         </div>
         <progress id="prog-{{ d.id }}" value="{{ d.threshold_current }}" max="{{ d.threshold_total }}"></progress>
-        <div class="progress-foot">
-          <span></span>
-          <span>{{ d.time_limit_days }} day limit</span>
-        </div>
-
-
       </article>
       {% endfor %}
     </section>
 
     <section class="no-interest-wrap">
-      <p class="no-interest-note">Not interested? Just leave the page.</p>
       <button type="button" id="no-deal-btn" class="no-deal-btn">None of these deals for me</button>
     </section>
   </main>
