@@ -102,6 +102,10 @@ def create_app() -> Flask:
         threshold_total = clamp_int(raw.get("threshold_total"), 1, minimum=1)
         threshold_current = clamp_int(raw.get("threshold_current"), 0, minimum=0)
         threshold_current = min(threshold_current, threshold_total)
+        image_zoom = clamp_float(raw.get("image_zoom", raw.get("phone_image_zoom", 1.0)), 1.0, minimum=0.5)
+        image_zoom = min(image_zoom, 2.5)
+        image_x = clamp_float(raw.get("image_x", raw.get("phone_image_x", 0.0)), 0.0)
+        image_y = clamp_float(raw.get("image_y", raw.get("phone_image_y", 0.0)), 0.0)
         return {
             "id": product_id,
             "name": str(raw.get("name") or "Untitled product").strip(),
@@ -114,6 +118,9 @@ def create_app() -> Flask:
             "time_limit_days": clamp_int(raw.get("time_limit_days"), 7, minimum=1),
             "eta_days": str(raw.get("eta_days") or "").strip(),
             "image_url": str(raw.get("image_url") or "").strip(),
+            "image_zoom": image_zoom,
+            "image_x": max(-35.0, min(image_x, 35.0)),
+            "image_y": max(-35.0, min(image_y, 35.0)),
         }
 
     def default_deals_payload() -> list[dict[str, Any]]:
@@ -401,6 +408,9 @@ def create_app() -> Flask:
                 "time_limit_days": form.get("time_limit_days", 7),
                 "eta_days": form.get("eta_days", ""),
                 "image_url": image_url,
+                "image_zoom": form.get("image_zoom", 1),
+                "image_x": form.get("image_x", 0),
+                "image_y": form.get("image_y", 0),
             },
             fallback_id=fallback_id,
         )

@@ -39,7 +39,12 @@
         </div>
 
         <div class="image-wrap">
-          <img src="{{ d.image_url }}" alt="{{ d.name }}" class="deal-image">
+          <img
+            src="{{ d.image_url }}"
+            alt="{{ d.name }}"
+            class="deal-image{% if d.image_zoom != 1 or d.image_x != 0 or d.image_y != 0 %} manual-image-fit{% endif %}"
+            style="--manual-scale: {{ d.image_zoom }}; --manual-x: {{ d.image_x }}%; --manual-y: {{ d.image_y }}%;"
+          >
         </div>
 
         <h2>{{ d.name }}</h2>
@@ -302,6 +307,10 @@
       document.querySelectorAll(".deal-image").forEach(img => {
         if (!mobileImageQuery.matches) {
           resetSmartImageFit(img);
+          return;
+        }
+        if (img.classList.contains("manual-image-fit")) {
+          img.classList.remove("smart-fit");
           return;
         }
         if (!img.complete || !img.naturalWidth || !img.naturalHeight) return;

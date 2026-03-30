@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
   background: #f2f4f7;
   color: #172233;
 }
@@ -207,6 +207,11 @@ body {
   object-fit: contain;
   display: block;
   background: #fff;
+}
+
+.deal-image.manual-image-fit {
+  transform: translate(var(--manual-x, 0), var(--manual-y, 0)) scale(var(--manual-scale, 1));
+  transform-origin: center;
 }
 
 .deal-card h2 {
@@ -572,16 +577,6 @@ tbody tr:last-child td {
 @media (max-width: 768px) {
   .container {
     padding: 10px 10px 20px;
-  }
-
-  body,
-  .deal-card,
-  .qty-select,
-  .join-cta,
-  .compare-table,
-  .progress-head,
-  .no-deal-btn {
-    font-family: Arial, Helvetica, sans-serif;
   }
 
   .hero-header-row {
