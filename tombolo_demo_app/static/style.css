@@ -692,6 +692,11 @@ tbody tr:last-child td {
     display: block;
   }
 
+  .deal-image.smart-fit {
+    transform: translate(var(--smart-x, 0), var(--smart-y, 0)) scale(var(--smart-scale, 1));
+    transform-origin: center;
+  }
+
   .deal-card h2 {
     grid-area: title;
     margin: 0;

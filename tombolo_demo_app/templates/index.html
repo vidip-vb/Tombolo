@@ -39,7 +39,7 @@
         </div>
 
         <div class="image-wrap">
-          <img src="{{ d.image_url }}" alt="{{ d.name }}">
+          <img src="{{ d.image_url }}" alt="{{ d.name }}" class="deal-image">
         </div>
 
         <h2>{{ d.name }}</h2>
@@ -90,6 +90,7 @@
     const joinArmedByProduct = new Map();
     let noDealArmed = false;
     let noDealArmTimer = null;
+    const mobileImageQuery = window.matchMedia("(max-width: 768px)");
 
     async function track(event, productId = null, metadata = {}) {
       try {
@@ -227,7 +228,118 @@
       setInterval(tick, 1000);
     }
 
+    function resetSmartImageFit(img) {
+      img.style.removeProperty("--smart-scale");
+      img.style.removeProperty("--smart-x");
+      img.style.removeProperty("--smart-y");
+      img.classList.remove("smart-fit");
+    }
+
+    function sampleBackgroundColor(data, width, height) {
+      const points = [
+        [2, 2],
+        [width - 3, 2],
+        [2, height - 3],
+        [width - 3, height - 3],
+      ];
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let n = 0;
+      for (const [x, y] of points) {
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        const i = (y * width + x) * 4;
+        r += data[i];
+        g += data[i + 1];
+        b += data[i + 2];
+        n += 1;
+      }
+      return n ? [r / n, g / n, b / n] : [255, 255, 255];
+    }
+
+    function analyzeImageBounds(img) {
+      const maxSide = 220;
+      const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const width = Math.max(8, Math.round(img.naturalWidth * ratio));
+      const height = Math.max(8, Math.round(img.naturalHeight * ratio));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.drawImage(img, 0, 0, width, height);
+      const { data } = ctx.getImageData(0, 0, width, height);
+      const [bgR, bgG, bgB] = sampleBackgroundColor(data, width, height);
+      let minX = width;
+      let minY = height;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const i = (y * width + x) * 4;
+          const alpha = data[i + 3];
+          if (alpha < 20) continue;
+          const dr = data[i] - bgR;
+          const dg = data[i + 1] - bgG;
+          const db = data[i + 2] - bgB;
+          const distance = Math.sqrt((dr * dr) + (dg * dg) + (db * db));
+          if (distance < 24 && data[i] > 235 && data[i + 1] > 235 && data[i + 2] > 235) {
+            continue;
+          }
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+      }
+
+      if (maxX <= minX || maxY <= minY) return null;
+      return { minX, minY, maxX, maxY, width, height };
+    }
+
+    function applySmartImageFit() {
+      document.querySelectorAll(".deal-image").forEach(img => {
+        if (!mobileImageQuery.matches) {
+          resetSmartImageFit(img);
+          return;
+        }
+        if (!img.complete || !img.naturalWidth || !img.naturalHeight) return;
+        try {
+          const bounds = analyzeImageBounds(img);
+          if (!bounds) {
+            resetSmartImageFit(img);
+            return;
+          }
+          const contentWidth = bounds.maxX - bounds.minX + 1;
+          const contentHeight = bounds.maxY - bounds.minY + 1;
+          const fillRatio = Math.max(contentWidth / bounds.width, contentHeight / bounds.height);
+          const scale = Math.min(1.55, Math.max(1, 0.9 / fillRatio));
+          const centerX = (bounds.minX + bounds.maxX) / 2 / bounds.width;
+          const centerY = (bounds.minY + bounds.maxY) / 2 / bounds.height;
+          const shiftX = ((0.5 - centerX) * 100).toFixed(2);
+          const shiftY = ((0.5 - centerY) * 100).toFixed(2);
+          img.style.setProperty("--smart-scale", scale.toFixed(3));
+          img.style.setProperty("--smart-x", `${shiftX}%`);
+          img.style.setProperty("--smart-y", `${shiftY}%`);
+          img.classList.add("smart-fit");
+        } catch (_) {
+          resetSmartImageFit(img);
+        }
+      });
+    }
+
+    document.querySelectorAll(".deal-image").forEach(img => {
+      if (img.complete) {
+        applySmartImageFit();
+      } else {
+        img.addEventListener("load", applySmartImageFit, { once: true });
+      }
+    });
+    mobileImageQuery.addEventListener("change", applySmartImageFit);
+
     startCountdown();
+    applySmartImageFit();
   </script>
 </body>
 </html>
