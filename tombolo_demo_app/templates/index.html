@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Robeson House - Deals Available (Demo)</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260319c') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260330a') }}">
 </head>
 <body>
   <main class="container">
@@ -22,6 +22,9 @@
         <span>Deal window ends in:</span>
         <strong id="countdown" data-end="{{ deal_end_iso }}">--:--:--</strong>
       </div>
+      <div class="hero-actions">
+        <button type="button" id="no-deal-btn" class="no-deal-btn">None of these deals for me</button>
+      </div>
     </header>
 
     <section class="grid">
@@ -36,25 +39,22 @@
 
         <div class="image-wrap">
           <img src="{{ d.image_url }}" alt="{{ d.name }}">
-          <div class="join-overlay">
-            <button type="button" class="join-cta" data-product="{{ d.id }}">Join Deal</button>
-          </div>
-          <div class="qty-picker qty-popover" id="picker-{{ d.id }}" hidden>
-            <label for="qty-{{ d.id }}">Select qty (0-3)</label>
-            <select id="qty-{{ d.id }}">
-              <option value="0">0</option>
-              <option value="1" selected>1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-            </select>
-            <button type="button" class="confirm-join" data-product="{{ d.id }}">Confirm</button>
-          </div>
         </div>
 
         <h2>{{ d.name }}</h2>
         <p class="qty">{{ d.quantity_label }}</p>
         <p class="price">£{{ "%.2f"|format(d.price) }}</p>
         <p class="eta">{{ d.eta_days }}</p>
+
+        <div class="join-row">
+          <label for="qty-{{ d.id }}">Quantity</label>
+          <select id="qty-{{ d.id }}" class="qty-select" data-product="{{ d.id }}">
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          <button type="button" class="join-cta" data-product="{{ d.id }}">Join Deal</button>
+        </div>
 
         <table class="compare-table">
           <tr>
@@ -85,8 +85,8 @@
 
   <script>
     const joinedByProduct = new Map();
-    const pickerOpenedByProduct = new Set();
     const JOINED_ANY_KEY = "tombolo_joined_any";
+    const NO_DEAL_KEY = "tombolo_no_deal_selected";
 
     async function track(event, productId = null, metadata = {}) {
       try {
@@ -111,20 +111,15 @@
       left.textContent = String(Math.max(0, Number(prog.max) - next));
     }
 
-    document.querySelectorAll(".join-cta").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        const productId = btn.dataset.product;
-        const picker = document.getElementById(`picker-${productId}`);
-        const willOpen = picker.hidden;
-        picker.hidden = !picker.hidden;
-        if (willOpen) {
-          pickerOpenedByProduct.add(productId);
-          await track("dropoff_step", productId, { step: "opened_qty_picker" });
-        }
+    document.querySelectorAll(".qty-select").forEach(select => {
+      select.addEventListener("change", async () => {
+        const productId = select.dataset.product;
+        const qty = Number(select.value || "1");
+        await track("dropoff_step", productId, { step: "quantity_selected", quantity: qty });
       });
     });
 
-    document.querySelectorAll(".confirm-join").forEach(btn => {
+    document.querySelectorAll(".join-cta").forEach(btn => {
       btn.addEventListener("click", async () => {
         const productId = btn.dataset.product;
         if (joinedByProduct.has(productId)) return;
@@ -138,49 +133,33 @@
         joinedByProduct.set(productId, qty);
         sessionStorage.setItem(JOINED_ANY_KEY, "1");
         updateProgress(productId, qty);
-        document.getElementById(`picker-${productId}`).hidden = true;
-        pickerOpenedByProduct.delete(productId);
 
-        const cta = document.querySelector(`.join-cta[data-product="${productId}"]`);
-        if (cta) {
-          cta.disabled = true;
-          cta.textContent = `Joined (${qty})`;
-        }
+        btn.disabled = true;
+        btn.textContent = `Joined (${qty})`;
+        qtySelect.disabled = true;
 
-        await track("join_click", productId, { quantity: qty, source: "hover_join_button" });
+        await track("join_click", productId, { quantity: qty, source: "inline_join_controls" });
       });
     });
 
-
-    document.addEventListener("click", (e) => {
-      document.querySelectorAll(".qty-popover").forEach(p => {
-        const productId = p.id.replace("picker-", "");
-        const cta = document.querySelector(`.join-cta[data-product="${productId}"]`);
-        if (!p.hidden && cta && !p.contains(e.target) && !cta.contains(e.target)) {
-          p.hidden = true;
-          if (!joinedByProduct.has(productId) && pickerOpenedByProduct.has(productId)) {
-            pickerOpenedByProduct.delete(productId);
-            track("dropoff_step", productId, { step: "closed_picker_no_confirm" });
-          }
-        }
+    const noDealBtn = document.getElementById("no-deal-btn");
+    if (noDealBtn) {
+      noDealBtn.addEventListener("click", async () => {
+        const alreadySelected = sessionStorage.getItem(NO_DEAL_KEY) === "1";
+        if (alreadySelected) return;
+        sessionStorage.setItem(NO_DEAL_KEY, "1");
+        noDealBtn.disabled = true;
+        noDealBtn.textContent = "Noted - thanks";
+        await track("no_deal_click", null, { source: "hero_no_interest_button", reason: "explicit_no_interest" });
       });
-    });
+    }
 
     window.addEventListener("beforeunload", () => {
       const joinedAny = sessionStorage.getItem(JOINED_ANY_KEY) === "1";
-      if (!joinedAny) {
+      const noDealSelected = sessionStorage.getItem(NO_DEAL_KEY) === "1";
+      if (!joinedAny && !noDealSelected) {
         const payload = JSON.stringify({ event: "exit_without_join", metadata: { reason: "left_without_action" } });
         navigator.sendBeacon("/track", new Blob([payload], { type: "application/json" }));
-        if (pickerOpenedByProduct.size > 0) {
-          pickerOpenedByProduct.forEach((productId) => {
-            const dropoffPayload = JSON.stringify({
-              event: "dropoff_step",
-              product_id: productId,
-              metadata: { step: "left_after_open_no_confirm" }
-            });
-            navigator.sendBeacon("/track", new Blob([dropoffPayload], { type: "application/json" }));
-          });
-        }
       }
     });
 
