@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from flask import Flask, Response, flash, g, make_response, redirect, render_template, request, url_for
+from werkzeug.utils import secure_filename
 try:
     import psycopg
     from psycopg.rows import dict_row
@@ -20,8 +21,10 @@ except ImportError:
 
 APP_DIR = Path(__file__).resolve().parent
 DB_PATH = APP_DIR / "analytics.db"
+UPLOAD_DIR = APP_DIR / "static" / "uploads"
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 USE_POSTGRES = DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")
+ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 
 
 DEFAULT_DEALS: list[dict[str, Any]] = [
@@ -134,6 +137,7 @@ def create_app() -> Flask:
             return (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
 
     def init_db() -> None:
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         if USE_POSTGRES:
             if psycopg is None:
                 raise RuntimeError("DATABASE_URL is set but psycopg is not installed.")
@@ -353,9 +357,27 @@ def create_app() -> Flask:
         else:
             db_execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)", ("deals_json", payload))
 
-    def parse_deal_form(form: Any, *, existing_id: str | None = None) -> dict[str, Any]:
+    def save_uploaded_image(file_obj: Any) -> str:
+        if not file_obj or not getattr(file_obj, "filename", ""):
+            return ""
+        ext = Path(str(file_obj.filename)).suffix.lower()
+        if ext not in ALLOWED_UPLOAD_EXTENSIONS:
+            raise ValueError("Please upload a PNG, JPG, JPEG, WEBP, or GIF image.")
+        filename = secure_filename(Path(str(file_obj.filename)).stem) or "product"
+        stored_name = f"{filename}_{uuid.uuid4().hex[:8]}{ext}"
+        target = UPLOAD_DIR / stored_name
+        file_obj.save(target)
+        return f"/static/uploads/{stored_name}"
+
+    def parse_deal_form(form: Any, files: Any, *, existing_id: str | None = None, current_image_url: str = "") -> dict[str, Any]:
         name = str(form.get("name", "")).strip()
         fallback_id = existing_id or slugify(name)
+        image_url = str(form.get("image_url", "")).strip()
+        uploaded = files.get("image_file") if files else None
+        if uploaded and getattr(uploaded, "filename", ""):
+            image_url = save_uploaded_image(uploaded)
+        elif not image_url:
+            image_url = current_image_url
         deal = normalize_deal(
             {
                 "id": existing_id or fallback_id,
@@ -368,7 +390,7 @@ def create_app() -> Flask:
                 "threshold_current": form.get("threshold_current", 0),
                 "time_limit_days": form.get("time_limit_days", 7),
                 "eta_days": form.get("eta_days", ""),
-                "image_url": form.get("image_url", ""),
+                "image_url": image_url,
             },
             fallback_id=fallback_id,
         )
@@ -601,7 +623,11 @@ def create_app() -> Flask:
     @app.route("/admin/products", methods=["POST"])
     def admin_add_product() -> Response:
         deals = get_deals()
-        deal = parse_deal_form(request.form)
+        try:
+            deal = parse_deal_form(request.form, request.files)
+        except ValueError as exc:
+            flash(str(exc))
+            return redirect(url_for("admin"))
         if any(existing["id"] == deal["id"] for existing in deals):
             deal["id"] = slugify(f"{deal['id']}_{len(deals) + 1}")
         deals.append(deal)
@@ -612,11 +638,20 @@ def create_app() -> Flask:
     @app.route("/admin/products/<product_id>", methods=["POST"])
     def admin_update_product(product_id: str) -> Response:
         deals = get_deals()
-        updated = parse_deal_form(request.form, existing_id=product_id)
         next_deals: list[dict[str, Any]] = []
         found = False
         for deal in deals:
             if deal["id"] == product_id:
+                try:
+                    updated = parse_deal_form(
+                        request.form,
+                        request.files,
+                        existing_id=product_id,
+                        current_image_url=str(deal.get("image_url", "")),
+                    )
+                except ValueError as exc:
+                    flash(str(exc))
+                    return redirect(url_for("admin"))
                 next_deals.append(updated)
                 found = True
             else:

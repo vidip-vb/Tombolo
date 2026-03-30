@@ -23,7 +23,7 @@
       </div>
     </header>
 
-    <section class="grid">
+    <section class="grid deal-grid">
       {% for d in deals %}
       <article class="deal-card" id="deal-{{ d.id }}">
         <div class="card-top">
@@ -72,7 +72,7 @@
       {% endfor %}
     </section>
 
-    <section class="no-interest-wrap">
+    <section class="no-interest-wrap main-no-interest-wrap">
       <button type="button" id="no-deal-btn" class="no-deal-btn">None of these deals for me</button>
     </section>
   </main>
