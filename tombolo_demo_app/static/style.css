@@ -44,10 +44,6 @@ body {
   padding: 8px 10px;
 }
 
-.hero-actions {
-  margin-top: 10px;
-}
-
 .no-deal-btn {
   border: 1px solid #cfd7e7;
   background: #fff;
@@ -61,6 +57,12 @@ body {
 .no-deal-btn:disabled {
   cursor: default;
   opacity: 0.7;
+}
+
+.no-deal-btn.armed {
+  background: #252F65;
+  border-color: #252F65;
+  color: #fff;
 }
 
 .grid {
@@ -175,7 +177,7 @@ body {
 .join-cta {
   border: none;
   border-radius: 10px;
-  background: #0d7c66;
+  background: #252F65;
   color: #fff;
   font-weight: 700;
   padding: 10px 16px;
@@ -184,8 +186,12 @@ body {
 }
 
 .join-cta:disabled {
-  background: #75a89d;
+  background: #7d84a8;
   cursor: default;
+}
+
+.join-cta.armed {
+  background: #1a3fa0;
 }
 
 .confirm-join {
@@ -229,6 +235,8 @@ progress {
   margin-top: 6px;
   width: 100%;
   height: 12px;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .progress-foot {
@@ -237,6 +245,35 @@ progress {
   justify-content: space-between;
   color: #5a677f;
   font-size: 0.9rem;
+}
+
+progress::-webkit-progress-bar {
+  background: #eef2fb;
+  border-radius: 999px;
+}
+
+progress::-webkit-progress-value {
+  background: #252F65;
+  border-radius: 999px;
+}
+
+progress::-moz-progress-bar {
+  background: #252F65;
+  border-radius: 999px;
+}
+
+.no-interest-wrap {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.no-interest-note {
+  margin: 0;
+  color: #5a677f;
+  font-size: 0.92rem;
 }
 
 .card {
@@ -294,14 +331,21 @@ td {
     font-size: 0.86rem;
   }
 
-  .hero-actions {
-    margin-top: 8px;
-  }
-
   .no-deal-btn {
     width: 100%;
     min-height: 40px;
     font-size: 0.9rem;
+  }
+
+  .no-interest-wrap {
+    margin-top: 12px;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .no-interest-note {
+    font-size: 0.86rem;
+    text-align: right;
   }
 
   .grid {

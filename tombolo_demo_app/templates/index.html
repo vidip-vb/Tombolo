@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Robeson House - Deals Available (Demo)</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260330a') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260330b') }}">
 </head>
 <body>
   <main class="container">
@@ -16,14 +16,10 @@
       <ul class="hero-points">
         <li>Part of a student pilot to test new deal formats.</li>
         <li>Delivery is typically 3-5 days after the threshold is met (it can be met at any time before the deal timer ends).</li>
-        <li>Not interested? Just leave the page.</li>
       </ul>
       <div class="timer-wrap">
         <span>Deal window ends in:</span>
         <strong id="countdown" data-end="{{ deal_end_iso }}">--:--:--</strong>
-      </div>
-      <div class="hero-actions">
-        <button type="button" id="no-deal-btn" class="no-deal-btn">None of these deals for me</button>
       </div>
     </header>
 
@@ -81,12 +77,20 @@
       </article>
       {% endfor %}
     </section>
+
+    <section class="no-interest-wrap">
+      <p class="no-interest-note">Not interested? Just leave the page.</p>
+      <button type="button" id="no-deal-btn" class="no-deal-btn">None of these deals for me</button>
+    </section>
   </main>
 
   <script>
     const joinedByProduct = new Map();
     const JOINED_ANY_KEY = "tombolo_joined_any";
     const NO_DEAL_KEY = "tombolo_no_deal_selected";
+    const joinArmedByProduct = new Map();
+    let noDealArmed = false;
+    let noDealArmTimer = null;
 
     async function track(event, productId = null, metadata = {}) {
       try {
@@ -123,8 +127,24 @@
       btn.addEventListener("click", async () => {
         const productId = btn.dataset.product;
         if (joinedByProduct.has(productId)) return;
-
+        const armed = joinArmedByProduct.get(productId) === true;
         const qtySelect = document.getElementById(`qty-${productId}`);
+
+        if (!armed) {
+          joinArmedByProduct.set(productId, true);
+          btn.classList.add("armed");
+          btn.textContent = "Tap again to confirm";
+          await track("dropoff_step", productId, { step: "join_armed", source: "inline_join_controls" });
+          window.setTimeout(() => {
+            if (!joinedByProduct.has(productId) && joinArmedByProduct.get(productId)) {
+              joinArmedByProduct.delete(productId);
+              btn.classList.remove("armed");
+              btn.textContent = "Join Deal";
+            }
+          }, 7000);
+          return;
+        }
+
         const qty = Number(qtySelect.value);
         if (qty < 1 || qty > 3) {
           return;
@@ -135,8 +155,10 @@
         updateProgress(productId, qty);
 
         btn.disabled = true;
+        btn.classList.remove("armed");
         btn.textContent = `Joined (${qty})`;
         qtySelect.disabled = true;
+        joinArmedByProduct.delete(productId);
 
         await track("join_click", productId, { quantity: qty, source: "inline_join_controls" });
       });
@@ -147,10 +169,27 @@
       noDealBtn.addEventListener("click", async () => {
         const alreadySelected = sessionStorage.getItem(NO_DEAL_KEY) === "1";
         if (alreadySelected) return;
+        if (!noDealArmed) {
+          noDealArmed = true;
+          noDealBtn.classList.add("armed");
+          noDealBtn.textContent = "Tap again to confirm";
+          await track("dropoff_step", null, { step: "no_deal_armed", source: "footer_no_interest_button" });
+          if (noDealArmTimer) {
+            window.clearTimeout(noDealArmTimer);
+          }
+          noDealArmTimer = window.setTimeout(() => {
+            noDealArmed = false;
+            noDealBtn.classList.remove("armed");
+            noDealBtn.textContent = "None of these deals for me";
+          }, 7000);
+          return;
+        }
+
         sessionStorage.setItem(NO_DEAL_KEY, "1");
         noDealBtn.disabled = true;
+        noDealBtn.classList.remove("armed");
         noDealBtn.textContent = "Noted - thanks";
-        await track("no_deal_click", null, { source: "hero_no_interest_button", reason: "explicit_no_interest" });
+        await track("no_deal_click", null, { source: "footer_no_interest_button", reason: "explicit_no_interest" });
       });
     }
 
