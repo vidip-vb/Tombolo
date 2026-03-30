@@ -73,6 +73,7 @@ body {
   align-items: stretch;
 }
 
+.card,
 .deal-card {
   background: #fff;
   border: 1px solid #d8ddea;
@@ -127,6 +128,12 @@ body {
 
 .deal-card h2 {
   margin: 12px 0 2px;
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.card h2 {
+  margin: 0 0 6px;
   font-size: 1.35rem;
   line-height: 1.15;
 }
@@ -260,27 +267,127 @@ progress::-moz-progress-bar {
   align-items: flex-end;
 }
 
-.card {
+.flash-stack {
+  margin-top: 16px;
+}
+
+.flash-message {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e8f3e8;
+  border: 1px solid #b9d9b9;
+  color: #1e4f2b;
+  font-weight: 600;
+}
+
+.admin-panel {
+  margin-top: 20px;
   background: #fff;
   border: 1px solid #d8ddea;
-  border-radius: 12px;
-  padding: 12px;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 6px 18px rgba(26, 36, 58, 0.06);
+}
+
+.admin-panel-head h2 {
+  margin: 0 0 4px;
+}
+
+.admin-panel-head p {
+  margin: 0 0 14px;
+  color: #54627a;
+}
+
+.admin-card {
+  gap: 10px;
 }
 
 .small {
-  margin: 6px 0;
+  margin: 0;
+  color: #4f5d75;
+}
+
+.product-form {
+  display: grid;
+  gap: 14px;
+}
+
+.inline-product-form {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e3e8f1;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.form-grid label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #31415f;
+}
+
+.form-grid input {
+  height: 40px;
+  border: 1px solid #cad2e3;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: #fff;
+  color: #172233;
+  font: inherit;
+}
+
+.form-span-2 {
+  grid-column: span 2;
+}
+
+.admin-thumb {
+  max-width: 180px;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #d8ddea;
+  border-radius: 12px;
+  overflow: hidden;
 }
 
 th,
 td {
-  border: 1px solid #e1e6f0;
-  padding: 6px 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e6ebf4;
   text-align: left;
+}
+
+thead th {
+  background: #f7f9fd;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+@media (max-width: 720px) {
+  .form-grid,
+  .join-row {
+    grid-template-columns: 1fr;
+  }
+
+  .form-span-2 {
+    grid-column: span 1;
+  }
+
+  .admin-thumb {
+    max-width: none;
+  }
 }
 
 @media (max-width: 768px) {

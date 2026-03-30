@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, Response, g, make_response, redirect, render_template, request, url_for
+from flask import Flask, Response, flash, g, make_response, redirect, render_template, request, url_for
 try:
     import psycopg
     from psycopg.rows import dict_row
@@ -23,7 +24,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 USE_POSTGRES = DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")
 
 
-DEALS: list[dict[str, Any]] = [
+DEFAULT_DEALS: list[dict[str, Any]] = [
     {
         "id": "toilet_roll",
         "name": "Gentille Quilted Toilet Roll",
@@ -70,6 +71,50 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = "demo-only-change-me"
     app.logger.info("DB mode: %s", "postgres" if USE_POSTGRES else "sqlite")
+
+    def slugify(text: str) -> str:
+        value = re.sub(r"[^a-z0-9]+", "_", text.strip().lower()).strip("_")
+        return value or f"product_{uuid.uuid4().hex[:8]}"
+
+    def clamp_int(value: Any, default: int = 0, *, minimum: int | None = None) -> int:
+        try:
+            parsed = int(value)
+        except (TypeError, ValueError):
+            parsed = default
+        if minimum is not None:
+            parsed = max(minimum, parsed)
+        return parsed
+
+    def clamp_float(value: Any, default: float = 0.0, *, minimum: float | None = None) -> float:
+        try:
+            parsed = float(value)
+        except (TypeError, ValueError):
+            parsed = default
+        if minimum is not None:
+            parsed = max(minimum, parsed)
+        return parsed
+
+    def normalize_deal(raw: dict[str, Any], *, fallback_id: str) -> dict[str, Any]:
+        product_id = str(raw.get("id") or fallback_id).strip() or fallback_id
+        threshold_total = clamp_int(raw.get("threshold_total"), 1, minimum=1)
+        threshold_current = clamp_int(raw.get("threshold_current"), 0, minimum=0)
+        threshold_current = min(threshold_current, threshold_total)
+        return {
+            "id": product_id,
+            "name": str(raw.get("name") or "Untitled product").strip(),
+            "quantity_label": str(raw.get("quantity_label") or "").strip(),
+            "price": clamp_float(raw.get("price"), 0.0, minimum=0.0),
+            "amazon_price": clamp_float(raw.get("amazon_price"), 0.0, minimum=0.0),
+            "asda_price": clamp_float(raw.get("asda_price"), 0.0, minimum=0.0),
+            "threshold_total": threshold_total,
+            "threshold_current": threshold_current,
+            "time_limit_days": clamp_int(raw.get("time_limit_days"), 7, minimum=1),
+            "eta_days": str(raw.get("eta_days") or "").strip(),
+            "image_url": str(raw.get("image_url") or "").strip(),
+        }
+
+    def default_deals_payload() -> list[dict[str, Any]]:
+        return [normalize_deal(d, fallback_id=str(d["id"])) for d in DEFAULT_DEALS]
 
     def configured_deal_end_iso() -> str:
         """
@@ -128,6 +173,17 @@ def create_app() -> Flask:
                             """,
                             ("deal_end_utc", configured_deal_end_iso()),
                         )
+                    cur.execute("SELECT value FROM app_state WHERE key = %s", ("deals_json",))
+                    existing_deals = cur.fetchone()
+                    if existing_deals is None:
+                        cur.execute(
+                            """
+                            INSERT INTO app_state (key, value)
+                            VALUES (%s, %s)
+                            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+                            """,
+                            ("deals_json", json.dumps(default_deals_payload())),
+                        )
         else:
             with sqlite3.connect(DB_PATH) as conn:
                 conn.execute(
@@ -158,6 +214,12 @@ def create_app() -> Flask:
                     conn.execute(
                         "INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)",
                         ("deal_end_utc", configured_deal_end_iso()),
+                    )
+                existing_deals = conn.execute("SELECT value FROM app_state WHERE key = ?", ("deals_json",)).fetchone()
+                if existing_deals is None:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)",
+                        ("deals_json", json.dumps(default_deals_payload())),
                     )
                 conn.commit()
 
@@ -241,6 +303,79 @@ def create_app() -> Flask:
             db_execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)", ("deal_end_utc", fallback))
         return fallback
 
+    def get_deals() -> list[dict[str, Any]]:
+        row = db_fetchone("SELECT value FROM app_state WHERE key = ?", ("deals_json",))
+        if not row or not row["value"]:
+            deals = default_deals_payload()
+            save_deals(deals)
+            return deals
+
+        try:
+            parsed = json.loads(str(row["value"]))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            parsed = []
+
+        if not isinstance(parsed, list) or not parsed:
+            deals = default_deals_payload()
+            save_deals(deals)
+            return deals
+
+        deals: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        for idx, item in enumerate(parsed):
+            if not isinstance(item, dict):
+                continue
+            fallback_id = slugify(str(item.get("name") or f"product_{idx + 1}"))
+            deal = normalize_deal(item, fallback_id=fallback_id)
+            if deal["id"] in seen_ids:
+                deal["id"] = slugify(f"{deal['id']}_{idx + 1}")
+            seen_ids.add(deal["id"])
+            deals.append(deal)
+
+        if not deals:
+            deals = default_deals_payload()
+            save_deals(deals)
+            return deals
+
+        return deals
+
+    def save_deals(deals: list[dict[str, Any]]) -> None:
+        payload = json.dumps(deals)
+        if USE_POSTGRES:
+            db_execute(
+                """
+                INSERT INTO app_state (key, value)
+                VALUES (?, ?)
+                ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+                """,
+                ("deals_json", payload),
+            )
+        else:
+            db_execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)", ("deals_json", payload))
+
+    def parse_deal_form(form: Any, *, existing_id: str | None = None) -> dict[str, Any]:
+        name = str(form.get("name", "")).strip()
+        fallback_id = existing_id or slugify(name)
+        deal = normalize_deal(
+            {
+                "id": existing_id or fallback_id,
+                "name": name,
+                "quantity_label": form.get("quantity_label", ""),
+                "price": form.get("price", 0),
+                "amazon_price": form.get("amazon_price", 0),
+                "asda_price": form.get("asda_price", 0),
+                "threshold_total": form.get("threshold_total", 1),
+                "threshold_current": form.get("threshold_current", 0),
+                "time_limit_days": form.get("time_limit_days", 7),
+                "eta_days": form.get("eta_days", ""),
+                "image_url": form.get("image_url", ""),
+            },
+            fallback_id=fallback_id,
+        )
+        if not deal["name"]:
+            deal["name"] = "Untitled product"
+        return deal
+
     def get_joined_quantities() -> dict[str, int]:
         """
         Sum confirmed joined quantity per product from tracked join events.
@@ -255,7 +390,7 @@ def create_app() -> Flask:
             """
         )
 
-        totals = {d["id"]: 0 for d in DEALS}
+        totals = {d["id"]: 0 for d in get_deals()}
         for row in rows:
             pid = row["product_id"]
             if pid not in totals:
@@ -290,7 +425,7 @@ def create_app() -> Flask:
             """
         )
 
-        dist: dict[str, dict[int, int]] = {d["id"]: {1: 0, 2: 0, 3: 0} for d in DEALS}
+        dist: dict[str, dict[int, int]] = {d["id"]: {1: 0, 2: 0, 3: 0} for d in get_deals()}
         for row in rows:
             pid = row["product_id"]
             if pid not in dist:
@@ -385,10 +520,11 @@ def create_app() -> Flask:
     def index() -> Response:
         session_id = ensure_session_id()
         now = datetime.now(timezone.utc)
+        deals = get_deals()
         joined_qty = get_joined_quantities()
         deal_end_iso = get_deal_end_iso()
         deals_enriched = []
-        for d in DEALS:
+        for d in deals:
             effective_current = int(d["threshold_current"]) + int(joined_qty.get(d["id"], 0))
             avg_comp = (float(d["amazon_price"]) + float(d["asda_price"])) / 2.0
             avg_savings = (1 - (float(d["price"]) / avg_comp)) * 100 if avg_comp > 0 else 0
@@ -424,6 +560,7 @@ def create_app() -> Flask:
 
     @app.route("/admin")
     def admin() -> str:
+        deals = get_deals()
         summary = db_fetchall(
             """
             SELECT event, product_id, COUNT(*) AS n
@@ -436,13 +573,13 @@ def create_app() -> Flask:
         joined_qty = get_joined_quantities()
         qty_dist = get_quantity_distribution_by_product()
         session_qty_dist = get_session_quantity_distribution()
-        deal_counts = {d["id"]: {"join_events": 0, "joins_qty": int(joined_qty.get(d["id"], 0))} for d in DEALS}
+        deal_counts = {d["id"]: {"join_events": 0, "joins_qty": int(joined_qty.get(d["id"], 0))} for d in deals}
         for row in summary:
             if row["event"] == "join_click" and row["product_id"] in deal_counts:
                 deal_counts[row["product_id"]]["join_events"] = row["n"]
 
         deal_view = []
-        for d in DEALS:
+        for d in deals:
             joins = deal_counts[d["id"]]["joins_qty"]
             effective = d["threshold_current"] + joins
             pct = round(min(effective / d["threshold_total"], 1.0) * 100, 1)
@@ -460,6 +597,36 @@ def create_app() -> Flask:
             )
 
         return render_template("admin.html", summary=summary, deals=deal_view, session_qty_dist=session_qty_dist)
+
+    @app.route("/admin/products", methods=["POST"])
+    def admin_add_product() -> Response:
+        deals = get_deals()
+        deal = parse_deal_form(request.form)
+        if any(existing["id"] == deal["id"] for existing in deals):
+            deal["id"] = slugify(f"{deal['id']}_{len(deals) + 1}")
+        deals.append(deal)
+        save_deals(deals)
+        flash(f"Added product: {deal['name']}")
+        return redirect(url_for("admin"))
+
+    @app.route("/admin/products/<product_id>", methods=["POST"])
+    def admin_update_product(product_id: str) -> Response:
+        deals = get_deals()
+        updated = parse_deal_form(request.form, existing_id=product_id)
+        next_deals: list[dict[str, Any]] = []
+        found = False
+        for deal in deals:
+            if deal["id"] == product_id:
+                next_deals.append(updated)
+                found = True
+            else:
+                next_deals.append(deal)
+        if not found:
+            flash("Product not found.")
+            return redirect(url_for("admin"))
+        save_deals(next_deals)
+        flash(f"Saved changes for: {updated['name']}")
+        return redirect(url_for("admin"))
 
     @app.route("/admin/reset", methods=["POST"])
     def admin_reset() -> Response:

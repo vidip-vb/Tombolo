@@ -21,16 +21,130 @@
       </form>
     </header>
 
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <section class="flash-stack">
+          {% for message in messages %}
+          <p class="flash-message">{{ message }}</p>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    <section class="admin-panel">
+      <div class="admin-panel-head">
+        <h2>Add New Product Card</h2>
+        <p>Create a new product that will immediately appear on the live deals page.</p>
+      </div>
+      <form method="post" action="/admin/products" class="product-form">
+        <div class="form-grid">
+          <label>
+            <span>Product name</span>
+            <input type="text" name="name" placeholder="e.g. Laundry Pods" required>
+          </label>
+          <label>
+            <span>Quantity label</span>
+            <input type="text" name="quantity_label" placeholder="e.g. 12 pack">
+          </label>
+          <label>
+            <span>Image URL / photo path</span>
+            <input type="text" name="image_url" placeholder="/static/photos/example.jpg or https://...">
+          </label>
+          <label>
+            <span>Deal price</span>
+            <input type="number" name="price" min="0" step="0.01" value="0" required>
+          </label>
+          <label>
+            <span>Amazon price</span>
+            <input type="number" name="amazon_price" min="0" step="0.01" value="0" required>
+          </label>
+          <label>
+            <span>ASDA price</span>
+            <input type="number" name="asda_price" min="0" step="0.01" value="0" required>
+          </label>
+          <label>
+            <span>Threshold total</span>
+            <input type="number" name="threshold_total" min="1" step="1" value="100" required>
+          </label>
+          <label>
+            <span>Starting committed count</span>
+            <input type="number" name="threshold_current" min="0" step="1" value="0" required>
+          </label>
+          <label>
+            <span>Time limit (days)</span>
+            <input type="number" name="time_limit_days" min="1" step="1" value="7" required>
+          </label>
+          <label class="form-span-2">
+            <span>Delivery / ETA copy</span>
+            <input type="text" name="eta_days" placeholder="e.g. 3-5 days after deal closes">
+          </label>
+        </div>
+        <button type="submit" class="confirm-join">Add Product</button>
+      </form>
+    </section>
+
     <section class="grid">
       {% for d in deals %}
-      <article class="card">
+      <article class="card admin-card">
         <h2>{{ d.name }}</h2>
+        <p class="small">Product ID: <strong>{{ d.id }}</strong></p>
         <p class="small">Joins logged: <strong>{{ d.joins }}</strong></p>
         <p class="small">Join events: <strong>{{ d.join_events }}</strong></p>
         <p class="small">Qty split: <strong>1x={{ d.qty_1 }}</strong>, <strong>2x={{ d.qty_2 }}</strong>, <strong>3x={{ d.qty_3 }}</strong></p>
         <p class="small">Effective committed: <strong>{{ d.effective }}</strong> / {{ d.threshold_total }}</p>
         <progress value="{{ d.effective }}" max="{{ d.threshold_total }}"></progress>
         <p class="small">{{ d.effective_pct }}% of threshold</p>
+
+        <form method="post" action="/admin/products/{{ d.id }}" class="product-form inline-product-form">
+          {% if d.image_url %}
+          <div class="image-wrap admin-thumb">
+            <img src="{{ d.image_url }}" alt="{{ d.name }}">
+          </div>
+          {% endif %}
+          <div class="form-grid">
+            <label>
+              <span>Product name</span>
+              <input type="text" name="name" value="{{ d.name }}" required>
+            </label>
+            <label>
+              <span>Quantity label</span>
+              <input type="text" name="quantity_label" value="{{ d.quantity_label }}">
+            </label>
+            <label>
+              <span>Image URL / photo path</span>
+              <input type="text" name="image_url" value="{{ d.image_url }}">
+            </label>
+            <label>
+              <span>Deal price</span>
+              <input type="number" name="price" min="0" step="0.01" value="{{ d.price }}" required>
+            </label>
+            <label>
+              <span>Amazon price</span>
+              <input type="number" name="amazon_price" min="0" step="0.01" value="{{ d.amazon_price }}" required>
+            </label>
+            <label>
+              <span>ASDA price</span>
+              <input type="number" name="asda_price" min="0" step="0.01" value="{{ d.asda_price }}" required>
+            </label>
+            <label>
+              <span>Threshold total</span>
+              <input type="number" name="threshold_total" min="1" step="1" value="{{ d.threshold_total }}" required>
+            </label>
+            <label>
+              <span>Starting committed count</span>
+              <input type="number" name="threshold_current" min="0" step="1" value="{{ d.threshold_current }}" required>
+            </label>
+            <label>
+              <span>Time limit (days)</span>
+              <input type="number" name="time_limit_days" min="1" step="1" value="{{ d.time_limit_days }}" required>
+            </label>
+            <label class="form-span-2">
+              <span>Delivery / ETA copy</span>
+              <input type="text" name="eta_days" value="{{ d.eta_days }}">
+            </label>
+          </div>
+          <button type="submit" class="confirm-join">Save Product</button>
+        </form>
       </article>
       {% endfor %}
     </section>
