@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -10,7 +11,6 @@ from pathlib import Path
 from typing import Any
 
 from flask import Flask, Response, flash, g, make_response, redirect, render_template, request, url_for
-from werkzeug.utils import secure_filename
 try:
     import psycopg
     from psycopg.rows import dict_row
@@ -21,10 +21,10 @@ except ImportError:
 
 APP_DIR = Path(__file__).resolve().parent
 DB_PATH = APP_DIR / "analytics.db"
-UPLOAD_DIR = APP_DIR / "static" / "uploads"
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 USE_POSTGRES = DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")
 ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
 
 DEFAULT_DEALS: list[dict[str, Any]] = [
@@ -137,7 +137,6 @@ def create_app() -> Flask:
             return (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
 
     def init_db() -> None:
-        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         if USE_POSTGRES:
             if psycopg is None:
                 raise RuntimeError("DATABASE_URL is set but psycopg is not installed.")
@@ -363,11 +362,22 @@ def create_app() -> Flask:
         ext = Path(str(file_obj.filename)).suffix.lower()
         if ext not in ALLOWED_UPLOAD_EXTENSIONS:
             raise ValueError("Please upload a PNG, JPG, JPEG, WEBP, or GIF image.")
-        filename = secure_filename(Path(str(file_obj.filename)).stem) or "product"
-        stored_name = f"{filename}_{uuid.uuid4().hex[:8]}{ext}"
-        target = UPLOAD_DIR / stored_name
-        file_obj.save(target)
-        return f"/static/uploads/{stored_name}"
+        raw = file_obj.read()
+        if not raw:
+            raise ValueError("The uploaded image was empty.")
+        if len(raw) > MAX_UPLOAD_BYTES:
+            raise ValueError("Please upload an image smaller than 4 MB.")
+        mime_type = getattr(file_obj, "mimetype", "") or ""
+        if not mime_type.startswith("image/"):
+            mime_type = {
+                ".png": "image/png",
+                ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg",
+                ".webp": "image/webp",
+                ".gif": "image/gif",
+            }.get(ext, "application/octet-stream")
+        encoded = base64.b64encode(raw).decode("ascii")
+        return f"data:{mime_type};base64,{encoded}"
 
     def parse_deal_form(form: Any, files: Any, *, existing_id: str | None = None, current_image_url: str = "") -> dict[str, Any]:
         name = str(form.get("name", "")).strip()
