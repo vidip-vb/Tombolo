@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tombolo Demo Admin Data</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260330a') }}">
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <h1>Data Dashboard</h1>
+      <p>Analytics, exports, and pilot reset controls live here.</p>
+      <p>
+        <a href="/">Back to demo</a> |
+        <a href="/admin">Admin home</a> |
+        <a href="/admin/products">Manage products</a> |
+        <a href="/export.csv">Export CSV (raw)</a> |
+        <a href="/export_analysis.csv">Export CSV (analysis)</a>
+      </p>
+      <form method="post" action="/admin/reset" onsubmit="return confirm('Reset analytics and timer? This cannot be undone.');">
+        <button type="submit" class="confirm-join">Reset Pilot Data</button>
+      </form>
+    </header>
+
+    <section class="admin-section">
+      <h2>Live Deal Summary</h2>
+      <div class="grid admin-data-grid">
+        {% for d in deals %}
+        <article class="card admin-data-card">
+          <h2>{{ d.name }}</h2>
+          <p class="small">Joins logged: <strong>{{ d.joins }}</strong></p>
+          <p class="small">Join events: <strong>{{ d.join_events }}</strong></p>
+          <p class="small">Qty split: <strong>1x={{ d.qty_1 }}</strong>, <strong>2x={{ d.qty_2 }}</strong>, <strong>3x={{ d.qty_3 }}</strong></p>
+          <p class="small">Effective committed: <strong>{{ d.effective }}</strong> / {{ d.threshold_total }}</p>
+          <progress value="{{ d.effective }}" max="{{ d.threshold_total }}"></progress>
+          <p class="small">{{ d.effective_pct }}% of threshold</p>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="admin-section">
+      <h2>Quantity Per User (Session) Distribution</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Total Qty Committed Across Deals</th>
+            <th>Users (Sessions)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>{{ session_qty_dist["1"] }}</td></tr>
+          <tr><td>2</td><td>{{ session_qty_dist["2"] }}</td></tr>
+          <tr><td>3</td><td>{{ session_qty_dist["3"] }}</td></tr>
+          <tr><td>4-5</td><td>{{ session_qty_dist["4-5"] }}</td></tr>
+          <tr><td>6+</td><td>{{ session_qty_dist["6+"] }}</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="admin-section">
+      <h2>Raw Event Summary</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Product</th>
+            <th>Count</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in summary %}
+          <tr>
+            <td>{{ r["event"] }}</td>
+            <td>{{ r["product_id"] or "-" }}</td>
+            <td>{{ r["n"] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

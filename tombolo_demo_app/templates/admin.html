@@ -9,16 +9,13 @@
 <body>
   <main class="container">
     <header class="hero">
-      <h1>Analytics Dashboard</h1>
-      <p>Demo event totals and live threshold effect including joins.</p>
+      <h1>Product Manager</h1>
+      <p>Saved products stay in the app database and are not overwritten by normal code updates.</p>
       <p>
         <a href="/">Back to demo</a> |
-        <a href="/export.csv">Export CSV (raw)</a> |
-        <a href="/export_analysis.csv">Export CSV (analysis)</a>
+        <a href="/admin">Admin home</a> |
+        <a href="/admin/data">View data</a>
       </p>
-      <form method="post" action="/admin/reset" onsubmit="return confirm('Reset analytics and timer? This cannot be undone.');">
-        <button type="submit" class="confirm-join">Reset Pilot Data</button>
-      </form>
     </header>
 
     {% with messages = get_flashed_messages() %}
@@ -177,46 +174,6 @@
       {% endfor %}
     </section>
 
-    <section>
-      <h2>Quantity Per User (Session) Distribution</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Total Qty Committed Across Deals</th>
-            <th>Users (Sessions)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>1</td><td>{{ session_qty_dist["1"] }}</td></tr>
-          <tr><td>2</td><td>{{ session_qty_dist["2"] }}</td></tr>
-          <tr><td>3</td><td>{{ session_qty_dist["3"] }}</td></tr>
-          <tr><td>4-5</td><td>{{ session_qty_dist["4-5"] }}</td></tr>
-          <tr><td>6+</td><td>{{ session_qty_dist["6+"] }}</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section>
-      <h2>Raw Event Summary</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Event</th>
-            <th>Product</th>
-            <th>Count</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for r in summary %}
-          <tr>
-            <td>{{ r["event"] }}</td>
-            <td>{{ r["product_id"] or "-" }}</td>
-            <td>{{ r["n"] }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </section>
   </main>
 </body>
 </html>

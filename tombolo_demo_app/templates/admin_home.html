@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tombolo Demo Admin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260330a') }}">
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <h1>Admin Home</h1>
+      <p>Choose whether you want to manage the product cards or review pilot data.</p>
+      <p><a href="/">Back to demo</a></p>
+    </header>
+
+    <section class="grid admin-home-grid">
+      <article class="card admin-home-card">
+        <h2>Products</h2>
+        <p class="small">Add new deal cards, edit pricing and thresholds, and upload replacement product images.</p>
+        <p><a class="confirm-join admin-link-btn" href="/admin/products">Open Product Manager</a></p>
+      </article>
+
+      <article class="card admin-home-card">
+        <h2>Data</h2>
+        <p class="small">Review joins, quantity distribution, raw event counts, and export the pilot datasets.</p>
+        <p><a class="confirm-join admin-link-btn" href="/admin/data">Open Data Dashboard</a></p>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

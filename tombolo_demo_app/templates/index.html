@@ -9,17 +9,25 @@
 <body>
   <main class="container">
     <header class="hero">
-      <h1>Robeson House (Demo) - Deals Available</h1>
-      <p class="hero-intro">
-        Join a deal to lock in a lower price with delivery included. The order is only successful if enough people join.
-      </p>
-      <ul class="hero-points">
-        <li>Part of a student pilot to test new deal formats.</li>
-        <li>Delivery is typically 3-5 days after the threshold is met (it can be met at any time before the deal window ends).</li>
-      </ul>
-      <div class="timer-wrap">
-        <span>Deal window ends in:</span>
-        <strong id="countdown" data-end="{{ deal_end_iso }}">--:--:--</strong>
+      <div class="hero-header-row">
+        <div class="hero-copy">
+          <h1>Robeson House (Demo) - Deals Available</h1>
+          <p class="hero-intro">
+            Join a deal to lock in a lower price with delivery included. The order is only successful if enough people join.
+          </p>
+          <ul class="hero-points">
+            <li>Part of a student pilot to test new deal formats.</li>
+            <li>Delivery is typically 3-5 days after the threshold is met (it can be met at any time before the deal window ends).</li>
+          </ul>
+          <div class="timer-wrap">
+            <span>Deal window ends in:</span>
+            <strong id="countdown" data-end="{{ deal_end_iso }}">--:--:--</strong>
+          </div>
+        </div>
+
+        <section class="no-interest-wrap main-no-interest-wrap">
+          <button type="button" id="no-deal-btn" class="no-deal-btn">None of these deals for me</button>
+        </section>
       </div>
     </header>
 
@@ -72,9 +80,6 @@
       {% endfor %}
     </section>
 
-    <section class="no-interest-wrap main-no-interest-wrap">
-      <button type="button" id="no-deal-btn" class="no-deal-btn">None of these deals for me</button>
-    </section>
   </main>
 
   <script>

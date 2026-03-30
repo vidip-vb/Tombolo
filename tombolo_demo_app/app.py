@@ -582,6 +582,15 @@ def create_app() -> Flask:
 
     @app.route("/admin")
     def admin() -> str:
+        return render_template("admin_home.html")
+
+    @app.route("/admin/products")
+    def admin_products() -> str:
+        deals = get_deals()
+        return render_template("admin.html", deals=deals)
+
+    @app.route("/admin/data")
+    def admin_data() -> str:
         deals = get_deals()
         summary = db_fetchall(
             """
@@ -618,7 +627,7 @@ def create_app() -> Flask:
                 }
             )
 
-        return render_template("admin.html", summary=summary, deals=deal_view, session_qty_dist=session_qty_dist)
+        return render_template("admin_data.html", summary=summary, deals=deal_view, session_qty_dist=session_qty_dist)
 
     @app.route("/admin/products", methods=["POST"])
     def admin_add_product() -> Response:
@@ -627,13 +636,13 @@ def create_app() -> Flask:
             deal = parse_deal_form(request.form, request.files)
         except ValueError as exc:
             flash(str(exc))
-            return redirect(url_for("admin"))
+            return redirect(url_for("admin_products"))
         if any(existing["id"] == deal["id"] for existing in deals):
             deal["id"] = slugify(f"{deal['id']}_{len(deals) + 1}")
         deals.append(deal)
         save_deals(deals)
         flash(f"Added product: {deal['name']}")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin_products"))
 
     @app.route("/admin/products/<product_id>", methods=["POST"])
     def admin_update_product(product_id: str) -> Response:
@@ -651,17 +660,17 @@ def create_app() -> Flask:
                     )
                 except ValueError as exc:
                     flash(str(exc))
-                    return redirect(url_for("admin"))
+                    return redirect(url_for("admin_products"))
                 next_deals.append(updated)
                 found = True
             else:
                 next_deals.append(deal)
         if not found:
             flash("Product not found.")
-            return redirect(url_for("admin"))
+            return redirect(url_for("admin_products"))
         save_deals(next_deals)
         flash(f"Saved changes for: {updated['name']}")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin_products"))
 
     @app.route("/admin/reset", methods=["POST"])
     def admin_reset() -> Response:
@@ -682,7 +691,7 @@ def create_app() -> Flask:
             )
         else:
             db_execute("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)", ("deal_end_utc", configured_deal_end_iso()))
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin_data"))
 
     @app.route("/export.csv")
     def export_csv() -> Response:

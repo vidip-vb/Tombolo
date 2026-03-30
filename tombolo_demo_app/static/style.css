@@ -11,6 +11,17 @@ body {
   padding: 20px 16px 40px;
 }
 
+.hero-header-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
 .hero h1 {
   margin: 0 0 8px;
   font-size: 2rem;
@@ -79,16 +90,18 @@ body {
   }
 
   .main-no-interest-wrap {
-    margin-top: 42px;
+    margin-top: 0;
+    justify-content: flex-end;
+    flex-shrink: 0;
   }
 
   .admin-grid {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 40px;
   }
 
   .admin-card {
-    padding: 20px 22px;
+    padding: 24px 26px;
   }
 
   .product-summary {
@@ -113,8 +126,8 @@ body {
   }
 
   .editor-body {
-    gap: 18px;
-    padding-top: 16px;
+    gap: 22px;
+    padding-top: 18px;
   }
 
   .inline-product-form {
@@ -331,6 +344,25 @@ progress::-moz-progress-bar {
   align-items: flex-end;
 }
 
+.admin-home-grid {
+  margin-top: 28px;
+}
+
+.admin-home-card,
+.admin-data-card {
+  gap: 12px;
+}
+
+.admin-link-btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.admin-section {
+  margin-top: 34px;
+}
+
 .flash-stack {
   margin-top: 16px;
 }
@@ -532,6 +564,11 @@ tbody tr:last-child td {
     padding: 10px 10px 20px;
   }
 
+  .hero-header-row {
+    flex-direction: column;
+    gap: 14px;
+  }
+
   .hero h1 {
     font-size: 1.02rem;
     margin-bottom: 6px;
@@ -569,6 +606,10 @@ tbody tr:last-child td {
   .no-interest-wrap {
     margin-top: 10px;
     align-items: stretch;
+  }
+
+  .main-no-interest-wrap {
+    width: 100%;
   }
 
   .grid {
@@ -713,5 +754,9 @@ tbody tr:last-child td {
   table,
   .form-grid label {
     font-size: 0.8rem;
+  }
+
+  .admin-section {
+    margin-top: 24px;
   }
 }
