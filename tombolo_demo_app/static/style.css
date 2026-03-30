@@ -75,11 +75,65 @@ body {
 
 @media (min-width: 769px) {
   .deal-grid {
-    row-gap: 30px;
+    row-gap: 42px;
   }
 
   .main-no-interest-wrap {
-    margin-top: 30px;
+    margin-top: 42px;
+  }
+
+  .admin-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .admin-card {
+    padding: 20px 22px;
+  }
+
+  .product-summary {
+    gap: 16px;
+  }
+
+  .product-summary-main {
+    gap: 18px;
+    align-items: flex-start;
+  }
+
+  .compact-thumb {
+    width: 110px;
+  }
+
+  .product-summary-copy {
+    gap: 6px;
+  }
+
+  .metric-row {
+    gap: 10px;
+  }
+
+  .editor-body {
+    gap: 18px;
+    padding-top: 16px;
+  }
+
+  .inline-product-form {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .admin-thumb {
+    max-width: 240px;
+  }
+
+  .admin-grid .form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .admin-grid .form-span-2 {
+    grid-column: span 3;
   }
 }
 
@@ -382,6 +436,10 @@ progress::-moz-progress-bar {
   border-top: 1px solid #e3e8f1;
 }
 
+.editor-body progress {
+  margin-top: 0;
+}
+
 .product-form {
   display: grid;
   gap: 14px;
@@ -521,7 +579,7 @@ tbody tr:last-child td {
 
   .deal-card {
     display: grid;
-    grid-template-columns: 146px 1fr;
+    grid-template-columns: 160px 1fr;
     grid-template-areas:
       "top top"
       "img title"
@@ -563,8 +621,9 @@ tbody tr:last-child td {
 
   .image-wrap img {
     width: 100%;
-    height: 156px;
-    object-fit: contain;
+    height: 188px;
+    object-fit: cover;
+    object-position: center;
     display: block;
   }
 
