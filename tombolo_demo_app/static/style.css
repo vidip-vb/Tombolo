@@ -1190,6 +1190,9 @@ tbody tr:last-child td {
 
   .image-wrap {
     min-height: 166px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .deal-copy {
@@ -1276,12 +1279,24 @@ tbody tr:last-child td {
   }
 
   .image-wrap img {
-    object-position: center 72%;
+    width: 92%;
+    height: 92%;
+    object-fit: contain;
+    object-position: center center;
+  }
+
+  .deal-image.manual-image-fit {
+    transform: translate(var(--manual-x, 0), calc(var(--manual-y, 0) + 8%)) scale(var(--manual-scale, 1));
   }
 }
 
 @media (min-width: 769px) {
   .deal-grid {
     row-gap: 44px;
+  }
+
+  .deal-card progress,
+  progress {
+    height: 16px;
   }
 }
