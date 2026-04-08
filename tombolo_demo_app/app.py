@@ -121,6 +121,65 @@ def create_app() -> Flask:
             return clean_url
         return f"{clean_url}?v={version}"
 
+    def split_brand_and_name(name: str) -> tuple[str, str]:
+        words = [part for part in str(name or "").split() if part]
+        if len(words) <= 1:
+            return "", str(name or "").strip()
+        second_word_stoplist = {
+            "the",
+            "original",
+            "antibacterial",
+            "visitor",
+            "travel",
+            "hand",
+            "kitchen",
+            "toilet",
+            "dish",
+            "washing",
+            "liquid",
+        }
+        brand_words = 1
+        second = words[1]
+        if (second.isupper() or second.istitle()) and second.lower() not in second_word_stoplist:
+            brand_words = 2
+        brand = " ".join(words[:brand_words]).strip()
+        title = " ".join(words[brand_words:]).strip()
+        return brand, title or str(name or "").strip()
+
+    def derive_meta_labels(quantity_label: str) -> list[str]:
+        raw_parts = re.split(r",|/|·", str(quantity_label or ""))
+        parts = [part.strip() for part in raw_parts if part.strip()]
+        return parts[:3]
+
+    def derive_unit_price(price: float, quantity_label: str) -> str:
+        label = str(quantity_label or "").lower()
+        match = re.search(r"(\d+(?:\.\d+)?)\s*(?:pack|pk|count|ct)\b", label)
+        if match:
+            units = float(match.group(1))
+            if units > 0:
+                return f"£{price / units:.2f} each"
+        match = re.search(r"(\d+(?:\.\d+)?)\s*ml\b", label)
+        if match:
+            ml = float(match.group(1))
+            if ml > 0:
+                return f"£{price / (ml / 1000):.2f}/L"
+        match = re.search(r"(\d+(?:\.\d+)?)\s*g\b", label)
+        if match:
+            grams = float(match.group(1))
+            if grams > 0:
+                return f"£{price / (grams / 100):.2f}/100g"
+        return ""
+
+    def deal_display_fields(deal: dict[str, Any], avg_savings_pct: int) -> dict[str, Any]:
+        brand, title = split_brand_and_name(str(deal["name"]))
+        return {
+            "brand": brand,
+            "title": title,
+            "meta_labels": derive_meta_labels(str(deal["quantity_label"])),
+            "unit_price_label": derive_unit_price(float(deal["price"]), str(deal["quantity_label"])),
+            "savings_box_text": f"{avg_savings_pct}% off competitors",
+        }
+
     def normalize_deal(raw: dict[str, Any], *, fallback_id: str) -> dict[str, Any]:
         product_id = str(raw.get("id") or fallback_id).strip() or fallback_id
         threshold_total = clamp_int(raw.get("threshold_total"), 1, minimum=1)
@@ -603,6 +662,7 @@ def create_app() -> Flask:
                     "image_url": image_url_with_version(str(d["image_url"])),
                     "threshold_current": effective_current,
                     "avg_savings_pct": round(avg_savings),
+                    **deal_display_fields(d, round(avg_savings)),
                 }
             )
         view_response = make_response(

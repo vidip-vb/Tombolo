@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, Helvetica, sans-serif;
   background: #f2f4f7;
   color: #172233;
 }
@@ -87,7 +87,82 @@ body {
 
 @media (min-width: 769px) {
   .deal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 42px;
+  }
+
+  .deal-card {
+    padding: 18px 18px 16px;
+  }
+
+  .deal-main {
+    grid-template-columns: minmax(220px, 46%) minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .image-wrap {
+    border-radius: 14px;
+  }
+
+  .deal-copy {
+    gap: 10px;
+  }
+
+  .brand-line {
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
+  }
+
+  .deal-card h2 {
+    font-size: 0.92rem;
+    line-height: 1.08;
+  }
+
+  .meta-labels {
+    gap: 6px;
+  }
+
+  .meta-pill {
+    min-height: 24px;
+    padding: 0 8px;
+    font-size: 0.68rem;
+  }
+
+  .price {
+    font-size: 1.42rem;
+  }
+
+  .unit-price {
+    margin-bottom: 3px;
+    font-size: 0.7rem;
+  }
+
+  .savings-box {
+    min-height: 26px;
+    padding: 0 8px;
+    font-size: 0.68rem;
+  }
+
+  .eta {
+    font-size: 0.72rem;
+  }
+
+  .compare-strip {
+    gap: 12px;
+    font-size: 0.7rem;
+  }
+
+  .progress-head {
+    font-size: 0.76rem;
+  }
+
+  .join-zone {
+    gap: 8px;
+  }
+
+  .join-cta {
+    min-height: 42px;
+    font-size: 0.92rem;
   }
 
   .main-no-interest-wrap {
@@ -156,12 +231,13 @@ body {
   }
 }
 
+
 .card,
 .deal-card {
   background: #fff;
   border: 1px solid #d8ddea;
-  border-radius: 16px;
-  padding: 14px;
+  border-radius: 18px;
+  padding: 16px;
   box-shadow: 0 6px 18px rgba(26, 36, 58, 0.06);
   display: flex;
   flex-direction: column;
@@ -172,7 +248,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 32px;
+  min-height: 18px;
 }
 
 .badge {
@@ -183,18 +259,20 @@ body {
   font-weight: 700;
 }
 
-.badge-savings {
-  background: #ff5757;
-  color: #fff;
-}
-
 .badge-unlocked {
   background: #0a8f69;
   color: #fff;
 }
 
+.deal-main {
+  display: grid;
+  grid-template-columns: minmax(210px, 44%) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
 .image-wrap {
-  margin-top: 8px;
+  margin-top: 0;
   border-radius: 12px;
   overflow: hidden;
   background: #f5f7fb;
@@ -214,10 +292,28 @@ body {
   transform-origin: center;
 }
 
+.deal-copy {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+
+.brand-line {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #1f2a44;
+}
+
 .deal-card h2 {
-  margin: 12px 0 2px;
-  font-size: 1.35rem;
-  line-height: 1.15;
+  margin: 0;
+  font-size: 1.62rem;
+  line-height: 1.12;
+  font-weight: 500;
 }
 
 .card h2 {
@@ -226,67 +322,132 @@ body {
   line-height: 1.15;
 }
 
-.qty {
-  margin: 2px 0 0;
-  color: #5a677f;
-  line-height: 1.25;
+.meta-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #f4f5f7;
+  color: #35435d;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.price-stack {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .price {
-  margin: 8px 0 0;
+  margin: 0;
   color: #da3f3f;
-  font-size: 2rem;
+  font-size: 2.2rem;
   font-weight: 800;
-  display: block;
+  display: inline-block;
+}
+
+.unit-price {
+  margin: 0 0 4px;
+  color: #6a758a;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.deal-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.savings-box {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #dff3d8;
+  color: #1e6a35;
+  font-size: 0.98rem;
+  font-weight: 700;
 }
 
 .eta {
-  margin: 6px 0 8px;
+  margin: -2px 0 0;
   color: #0a6d88;
   font-weight: 600;
+  font-size: 0.98rem;
 }
 
-.join-row {
+.join-zone {
   display: grid;
-  grid-template-columns: auto 92px minmax(130px, 1fr);
-  gap: 8px;
-  align-items: center;
-  margin: 6px 0 8px;
+  gap: 10px;
+  margin-top: 2px;
 }
 
-.join-row label {
-  font-size: 0.92rem;
-  color: #44536d;
-  font-weight: 600;
+.qty-picker-shell {
+  display: grid;
+  gap: 6px;
+}
+
+.qty-picker-shell[hidden] {
+  display: none;
+}
+
+.qty-picker-shell label {
+  font-size: 0.86rem;
+  color: #4b5971;
+  font-weight: 700;
 }
 
 .qty-select {
-  height: 40px;
+  height: 44px;
   border: 1px solid #cad2e3;
-  border-radius: 8px;
-  padding: 0 8px;
+  border-radius: 10px;
+  padding: 0 12px;
   background: #fff;
   font-weight: 600;
+  width: 100%;
 }
 
 .join-cta {
   border: none;
-  border-radius: 10px;
-  background: #252F65;
-  color: #fff;
-  font-weight: 700;
-  padding: 10px 16px;
+  border-radius: 999px;
+  background: #ffd814;
+  color: #151515;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  padding: 0 18px;
+  min-height: 46px;
+  width: 100%;
+  text-align: center;
   cursor: pointer;
-  min-height: 40px;
+}
+
+.join-cta:hover {
+  background: #f7ca00;
 }
 
 .join-cta:disabled {
-  background: #7d84a8;
+  background: #d9dde8;
+  color: #526075;
   cursor: default;
 }
 
 .join-cta.armed {
-  background: #1a3fa0;
+  background: #252F65;
+  color: #fff;
+  box-shadow: none;
 }
 
 .confirm-join {
@@ -299,19 +460,17 @@ body {
   font-weight: 700;
 }
 
-.compare-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 6px;
-  font-size: 0.92rem;
-  table-layout: fixed;
+.compare-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  color: #4a566d;
+  font-size: 0.95rem;
 }
 
-.compare-table th,
-.compare-table td {
-  border: 1px solid #e1e6f0;
-  padding: 6px 8px;
-  text-align: left;
+.compare-strip strong {
+  color: #1f2a44;
 }
 
 .progress-head {
@@ -640,17 +799,12 @@ tbody tr:last-child td {
     grid-template-columns: 178px minmax(0, 1fr);
     grid-template-areas:
       "top top"
-      "img title"
-      "img qty"
-      "img price"
-      "img eta"
-      "img join"
-      "img compare"
+      "main main"
       "phead phead"
       "pbar pbar";
     column-gap: 8px;
-    row-gap: 2px;
-    padding: 9px 9px 8px;
+    row-gap: 6px;
+    padding: 11px 11px 10px;
     border-radius: 14px;
     align-items: start;
     height: auto;
@@ -668,15 +822,15 @@ tbody tr:last-child td {
     border-radius: 8px;
   }
 
+  .deal-main {
+    grid-area: main;
+    grid-template-columns: 155px minmax(0, 1fr);
+    gap: 10px;
+  }
+
   .image-wrap {
-    grid-area: img;
-    margin-top: 0;
     border-radius: 10px;
-    overflow: hidden;
-    border: 1px solid #e1e6f0;
-    background: #f5f7fb;
-    align-self: stretch;
-    min-height: 222px;
+    min-height: 198px;
   }
 
   .image-wrap img {
@@ -696,63 +850,69 @@ tbody tr:last-child td {
     transform-origin: center;
   }
 
-  .deal-card h2 {
-    grid-area: title;
-    margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.14;
-    font-weight: 700;
+  .brand-line {
+    font-size: 0.65rem;
+    letter-spacing: 0.04em;
   }
 
-  .qty {
-    grid-area: qty;
+  .deal-card h2 {
     margin: 0;
-    font-size: 0.66rem;
-    line-height: 1.15;
+    font-size: 0.86rem;
+    line-height: 1.1;
+    font-weight: 500;
+  }
+
+  .meta-labels {
+    gap: 5px;
+  }
+
+  .meta-pill {
+    min-height: 24px;
+    padding: 0 8px;
+    font-size: 0.64rem;
   }
 
   .price {
-    grid-area: price;
-    margin: 2px 0 0;
-    font-size: 1.28rem;
+    font-size: 1.38rem;
     line-height: 1;
   }
 
+  .unit-price {
+    margin-bottom: 2px;
+    font-size: 0.68rem;
+  }
+
+  .savings-box {
+    min-height: 26px;
+    padding: 0 8px;
+    font-size: 0.66rem;
+  }
+
   .eta {
-    grid-area: eta;
-    margin: 2px 0 0;
+    margin: 0;
     font-size: 0.66rem;
     line-height: 1.18;
   }
 
-  .join-row {
-    grid-area: join;
-    margin: 2px 0 0;
-    grid-template-columns: 1fr;
-    gap: 4px;
+  .join-zone {
+    gap: 6px;
   }
 
-  .join-row label {
+  .qty-picker-shell label {
     font-size: 0.64rem;
   }
 
   .qty-select,
   .join-cta {
     width: 100%;
-    height: 34px;
+    height: 36px;
     font-size: 0.74rem;
     padding: 0 8px;
   }
 
-  .compare-table {
-    grid-area: compare;
+  .compare-strip {
     font-size: 0.66rem;
-    margin-top: 2px;
-  }
-
-  .compare-table th,
-  .compare-table td {
-    padding: 4px 5px;
+    gap: 10px;
   }
 
   .progress-head {
@@ -792,5 +952,299 @@ tbody tr:last-child td {
 
   .admin-data-grid {
     row-gap: 14px;
+  }
+}
+
+@media (min-width: 769px) {
+  .deal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 42px;
+  }
+
+  .deal-card {
+    padding: 18px 18px 16px;
+  }
+
+  .deal-main {
+    grid-template-columns: minmax(220px, 46%) minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  .image-wrap {
+    border-radius: 14px;
+  }
+
+  .deal-copy {
+    gap: 11px;
+    height: 100%;
+  }
+
+  .brand-line {
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+  }
+
+  .deal-card h2 {
+    font-size: 1.06rem;
+    line-height: 1.08;
+  }
+
+  .meta-labels {
+    gap: 6px;
+  }
+
+  .meta-pill {
+    min-height: 24px;
+    padding: 0 9px;
+    font-size: 0.76rem;
+  }
+
+  .price {
+    font-size: 1.62rem;
+  }
+
+  .unit-price {
+    margin-bottom: 3px;
+    font-size: 0.78rem;
+  }
+
+  .savings-box {
+    min-height: 26px;
+    padding: 0 9px;
+    font-size: 0.76rem;
+  }
+
+  .compare-strip {
+    gap: 12px;
+    font-size: 0.76rem;
+  }
+
+  .join-zone {
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .join-cta {
+    min-height: 44px;
+    font-size: 0.98rem;
+  }
+
+  .progress-head {
+    font-size: 0.76rem;
+  }
+}
+
+/* Final retail-style card tuning */
+.deal-card {
+  border-color: #e3e6ee;
+  border-radius: 20px;
+  box-shadow: 0 10px 24px rgba(26, 36, 58, 0.05);
+}
+
+.deal-copy {
+  color: #0f1111;
+}
+
+.brand-line {
+  color: #0f1a39;
+  font-weight: 700;
+}
+
+.deal-card h2 {
+  color: #0f1111;
+  font-weight: 500;
+}
+
+.meta-pill {
+  background: #f1f3f5;
+  color: #374151;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.price {
+  color: #b12704;
+  letter-spacing: -0.02em;
+}
+
+.unit-price {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.savings-box {
+  background: #dff3d8;
+  color: #2f6b38;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.compare-strip {
+  color: #606874;
+}
+
+.compare-strip strong {
+  color: #1f2937;
+  font-weight: 700;
+}
+
+.join-cta {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+@media (min-width: 769px) {
+  .deal-card {
+    padding: 20px 20px 18px;
+  }
+
+  .deal-main {
+    grid-template-columns: minmax(240px, 47%) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  .deal-copy {
+    gap: 9px;
+  }
+
+  .brand-line {
+    font-size: 0.8rem;
+    letter-spacing: 0.035em;
+  }
+
+  .deal-card h2 {
+    font-size: 1.18rem;
+    line-height: 1.12;
+  }
+
+  .meta-labels {
+    gap: 8px;
+  }
+
+  .meta-pill {
+    min-height: 29px;
+    padding: 0 11px;
+    font-size: 0.82rem;
+  }
+
+  .price-stack {
+    gap: 10px;
+  }
+
+  .price {
+    font-size: 1.9rem;
+  }
+
+  .unit-price {
+    margin-bottom: 4px;
+    font-size: 0.92rem;
+  }
+
+  .savings-box {
+    min-height: 32px;
+    padding: 0 11px;
+    font-size: 0.84rem;
+  }
+
+  .compare-strip {
+    gap: 14px;
+    font-size: 0.88rem;
+  }
+
+  .join-zone {
+    gap: 10px;
+    margin-top: auto;
+  }
+
+  .join-cta {
+    min-height: 48px;
+    font-size: 1rem;
+  }
+
+  .progress-head {
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 10px 10px 20px;
+  }
+
+  .deal-card {
+    padding: 12px 12px 11px;
+    border-radius: 18px;
+  }
+
+  .deal-main {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .image-wrap {
+    min-height: 184px;
+  }
+
+  .deal-copy {
+    gap: 7px;
+  }
+
+  .brand-line {
+    font-size: 0.7rem;
+    letter-spacing: 0.035em;
+  }
+
+  .deal-card h2 {
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+
+  .meta-labels {
+    gap: 6px;
+  }
+
+  .meta-pill {
+    min-height: 24px;
+    padding: 0 9px;
+    font-size: 0.72rem;
+  }
+
+  .price-stack {
+    gap: 7px;
+  }
+
+  .price {
+    font-size: 1.68rem;
+  }
+
+  .unit-price {
+    margin-bottom: 3px;
+    font-size: 0.78rem;
+  }
+
+  .savings-box {
+    min-height: 28px;
+    padding: 0 9px;
+    font-size: 0.72rem;
+  }
+
+  .compare-strip {
+    gap: 10px;
+    font-size: 0.76rem;
+  }
+
+  .join-zone {
+    gap: 7px;
+  }
+
+  .join-cta {
+    min-height: 42px;
+    font-size: 0.94rem;
+  }
+
+  .progress-head {
+    font-size: 0.74rem;
   }
 }

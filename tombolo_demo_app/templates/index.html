@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Robeson House - Deals Available (Demo)</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260330c') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260408b') }}">
 </head>
 <body>
   <main class="container">
@@ -32,46 +32,66 @@
       {% for d in deals %}
       <article class="deal-card{% if d.id in ['toilet_roll', 'wipes'] %} mobile-contain-image{% endif %}" id="deal-{{ d.id }}">
         <div class="card-top">
-          <span class="badge badge-savings">-{{ d.avg_savings_pct }}%</span>
           {% if d.threshold_current >= d.threshold_total %}
           <span class="badge badge-unlocked">UNLOCKED</span>
+          {% else %}
+          <span></span>
           {% endif %}
         </div>
 
-        <div class="image-wrap">
-          <img
-            src="{{ d.image_url }}"
-            alt="{{ d.name }}"
-            class="deal-image{% if d.image_zoom != 1 or d.image_x != 0 or d.image_y != 0 %} manual-image-fit{% endif %}"
-            style="--manual-scale: {{ d.image_zoom }}; --manual-x: {{ d.image_x }}%; --manual-y: {{ d.image_y }}%;"
-          >
+        <div class="deal-main">
+          <div class="image-wrap">
+            <img
+              src="{{ d.image_url }}"
+              alt="{{ d.name }}"
+              class="deal-image{% if d.image_zoom != 1 or d.image_x != 0 or d.image_y != 0 %} manual-image-fit{% endif %}"
+              style="--manual-scale: {{ d.image_zoom }}; --manual-x: {{ d.image_x }}%; --manual-y: {{ d.image_y }}%;"
+            >
+          </div>
+
+          <div class="deal-copy">
+            {% if d.brand %}
+            <p class="brand-line">{{ d.brand }}</p>
+            {% endif %}
+            <h2>{{ d.title or d.name }}</h2>
+
+            {% if d.meta_labels %}
+            <div class="meta-labels">
+              {% for label in d.meta_labels %}
+              <span class="meta-pill">{{ label }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="price-stack">
+              <p class="price">£{{ "%.2f"|format(d.price) }}</p>
+              {% if d.unit_price_label %}
+              <p class="unit-price">({{ d.unit_price_label }})</p>
+              {% endif %}
+            </div>
+
+            <div class="deal-highlights">
+              <span class="savings-box">{{ d.savings_box_text }}</span>
+            </div>
+
+            <div class="compare-strip">
+              <span><strong>Amazon</strong> £{{ "%.2f"|format(d.amazon_price) }}</span>
+              <span><strong>ASDA</strong> £{{ "%.2f"|format(d.asda_price) }}</span>
+            </div>
+
+            <div class="join-zone">
+              <div class="qty-picker-shell" id="qty-shell-{{ d.id }}" hidden>
+                <label for="qty-{{ d.id }}">Quantity</label>
+                <select id="qty-{{ d.id }}" class="qty-select" data-product="{{ d.id }}">
+                  <option value="1" selected>1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                </select>
+              </div>
+              <button type="button" class="join-cta" data-product="{{ d.id }}">Join deal</button>
+            </div>
+          </div>
         </div>
-
-        <h2>{{ d.name }}</h2>
-        <p class="qty">{{ d.quantity_label }}</p>
-        <p class="price">£{{ "%.2f"|format(d.price) }}</p>
-        <p class="eta">{{ d.eta_days }}</p>
-
-        <div class="join-row">
-          <label for="qty-{{ d.id }}">Quantity</label>
-          <select id="qty-{{ d.id }}" class="qty-select" data-product="{{ d.id }}">
-              <option value="1" selected>1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-            </select>
-          <button type="button" class="join-cta" data-product="{{ d.id }}">Join Deal</button>
-        </div>
-
-        <table class="compare-table">
-          <tr>
-            <th>Amazon</th>
-            <th>ASDA</th>
-          </tr>
-          <tr>
-            <td>£{{ "%.2f"|format(d.amazon_price) }}</td>
-            <td>£{{ "%.2f"|format(d.asda_price) }}</td>
-          </tr>
-        </table>
 
         <div class="progress-head">
           <span><strong id="joined-{{ d.id }}">{{ d.threshold_current }}</strong> joined</span>
@@ -120,6 +140,34 @@
       left.textContent = String(Math.max(0, Number(prog.max) - next));
     }
 
+    function setJoinState(productId, state) {
+      const card = document.getElementById(`deal-${productId}`);
+      const qtyShell = document.getElementById(`qty-shell-${productId}`);
+      const btn = document.querySelector(`.join-cta[data-product="${productId}"]`);
+      if (!card || !qtyShell || !btn) return;
+
+      if (state === "picker") {
+        card.classList.add("join-active");
+        qtyShell.hidden = false;
+        btn.classList.add("armed");
+        btn.textContent = "Confirm join";
+        return;
+      }
+
+      if (state === "joined") {
+        card.classList.remove("join-active");
+        qtyShell.hidden = true;
+        btn.classList.remove("armed");
+        btn.disabled = true;
+        return;
+      }
+
+      card.classList.remove("join-active");
+      qtyShell.hidden = true;
+      btn.classList.remove("armed");
+      btn.textContent = "Join deal";
+    }
+
     document.querySelectorAll(".qty-select").forEach(select => {
       select.addEventListener("change", async () => {
         const productId = select.dataset.product;
@@ -137,14 +185,13 @@
 
         if (!armed) {
           joinArmedByProduct.set(productId, true);
-          btn.classList.add("armed");
-          btn.textContent = "Tap again to confirm";
-          await track("dropoff_step", productId, { step: "join_armed", source: "inline_join_controls" });
+          setJoinState(productId, "picker");
+          await track("dropoff_step", productId, { step: "opened_qty_picker", source: "inline_join_controls" });
           window.setTimeout(() => {
             if (!joinedByProduct.has(productId) && joinArmedByProduct.get(productId)) {
               joinArmedByProduct.delete(productId);
-              btn.classList.remove("armed");
-              btn.textContent = "Join Deal";
+              setJoinState(productId, "idle");
+              track("dropoff_step", productId, { step: "closed_picker_no_confirm", source: "inline_join_controls" });
             }
           }, 7000);
           return;
@@ -159,8 +206,7 @@
         sessionStorage.setItem(JOINED_ANY_KEY, "1");
         updateProgress(productId, qty);
 
-        btn.disabled = true;
-        btn.classList.remove("armed");
+        setJoinState(productId, "joined");
         btn.textContent = `Joined (${qty})`;
         qtySelect.disabled = true;
         joinArmedByProduct.delete(productId);
