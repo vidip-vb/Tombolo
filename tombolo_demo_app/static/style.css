@@ -1162,6 +1162,25 @@ tbody tr:last-child td {
     margin-top: auto;
   }
 
+  .deal-card.join-active .join-zone {
+    grid-template-columns: 108px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .deal-card.join-active .qty-picker-shell {
+    min-width: 0;
+  }
+
+  .deal-card.join-active .qty-picker-shell label {
+    display: none;
+  }
+
+  .deal-card.join-active .qty-select {
+    height: 44px;
+    padding: 0 8px;
+    font-size: 0.9rem;
+  }
+
   .join-cta {
     min-height: 48px;
     font-size: 1rem;
