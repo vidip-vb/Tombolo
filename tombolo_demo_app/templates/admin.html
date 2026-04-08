@@ -131,7 +131,12 @@
                 </label>
                 <label>
                   <span>Image URL fallback</span>
-                  <input type="text" name="image_url" value="{{ d.image_url }}">
+                  <input
+                    type="text"
+                    name="image_url"
+                    value="{{ '' if d.image_url.startswith('data:') else d.image_url }}"
+                    placeholder="{% if d.image_url.startswith('data:') %}Uploaded image already saved{% else %}/static/photos/example.png or https://...{% endif %}"
+                  >
                 </label>
                 <label>
                   <span>Upload replacement image</span>
