@@ -97,6 +97,19 @@ def create_app() -> Flask:
             parsed = max(minimum, parsed)
         return parsed
 
+    def preferred_image_url(value: Any) -> str:
+        image_url = str(value or "").strip()
+        if not image_url.startswith("/static/photos/"):
+            return image_url
+        path = Path(image_url)
+        if path.suffix.lower() not in {".jpg", ".jpeg"}:
+            return image_url
+        png_name = f"{path.stem}.png"
+        png_path = APP_DIR / "static" / "photos" / png_name
+        if png_path.exists():
+            return f"/static/photos/{png_name}"
+        return image_url
+
     def normalize_deal(raw: dict[str, Any], *, fallback_id: str) -> dict[str, Any]:
         product_id = str(raw.get("id") or fallback_id).strip() or fallback_id
         threshold_total = clamp_int(raw.get("threshold_total"), 1, minimum=1)
@@ -117,7 +130,7 @@ def create_app() -> Flask:
             "threshold_current": threshold_current,
             "time_limit_days": clamp_int(raw.get("time_limit_days"), 7, minimum=1),
             "eta_days": str(raw.get("eta_days") or "").strip(),
-            "image_url": str(raw.get("image_url") or "").strip(),
+            "image_url": preferred_image_url(raw.get("image_url")),
             "image_zoom": image_zoom,
             "image_x": max(-35.0, min(image_x, 35.0)),
             "image_y": max(-35.0, min(image_y, 35.0)),
