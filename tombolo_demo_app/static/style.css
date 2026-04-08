@@ -1100,7 +1100,7 @@ tbody tr:last-child td {
 
 @media (min-width: 769px) {
   .deal-card {
-    padding: 12px 18px 16px;
+    padding: 12px 18px 12px;
   }
 
   .deal-main {
@@ -1114,8 +1114,8 @@ tbody tr:last-child td {
   }
 
   .brand-line {
-    font-size: 0.98rem;
-    letter-spacing: 0.035em;
+    font-size: 1.18rem;
+    letter-spacing: 0;
   }
 
   .deal-card h2 {
@@ -1169,7 +1169,7 @@ tbody tr:last-child td {
 
   .progress-head {
     font-size: 0.88rem;
-    margin-top: 18px;
+    margin-top: 10px;
   }
 }
 
@@ -1246,6 +1246,25 @@ tbody tr:last-child td {
     margin-top: auto;
   }
 
+  .deal-card.join-active .join-zone {
+    grid-template-columns: 82px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .deal-card.join-active .qty-picker-shell {
+    min-width: 0;
+  }
+
+  .deal-card.join-active .qty-picker-shell label {
+    display: none;
+  }
+
+  .deal-card.join-active .qty-select {
+    height: 36px;
+    padding: 0 6px;
+    font-size: 0.74rem;
+  }
+
   .join-cta {
     min-height: 36px;
     font-size: 0.8rem;
@@ -1257,7 +1276,7 @@ tbody tr:last-child td {
   }
 
   .image-wrap img {
-    object-position: center center;
+    object-position: center 56%;
   }
 }
 
