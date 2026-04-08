@@ -1100,7 +1100,7 @@ tbody tr:last-child td {
 
 @media (min-width: 769px) {
   .deal-card {
-    padding: 16px 20px 16px;
+    padding: 14px 20px 20px;
   }
 
   .deal-main {
@@ -1169,7 +1169,7 @@ tbody tr:last-child td {
 
   .progress-head {
     font-size: 0.88rem;
-    margin-top: 14px;
+    margin-top: 18px;
   }
 }
 
@@ -1255,10 +1255,14 @@ tbody tr:last-child td {
     font-size: 0.66rem;
     margin-top: 8px;
   }
+
+  .image-wrap img {
+    object-position: center 54%;
+  }
 }
 
 @media (min-width: 769px) {
   .deal-grid {
-    row-gap: 36px;
+    row-gap: 44px;
   }
 }
