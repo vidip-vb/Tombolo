@@ -303,9 +303,9 @@ body {
   margin: 0;
   font-size: 0.9rem;
   line-height: 1.1;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.03em;
-  text-transform: uppercase;
+  text-transform: none;
   color: #1f2a44;
 }
 
@@ -1048,7 +1048,7 @@ tbody tr:last-child td {
 
 .brand-line {
   color: #0f1a39;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .deal-card h2 {
@@ -1110,7 +1110,7 @@ tbody tr:last-child td {
   }
 
   .brand-line {
-    font-size: 0.8rem;
+    font-size: 0.98rem;
     letter-spacing: 0.035em;
   }
 
@@ -1179,26 +1179,26 @@ tbody tr:last-child td {
   }
 
   .deal-main {
-    grid-template-columns: 150px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 144px minmax(0, 1fr);
+    gap: 11px;
   }
 
   .image-wrap {
-    min-height: 184px;
+    min-height: 170px;
   }
 
   .deal-copy {
-    gap: 7px;
+    gap: 6px;
   }
 
   .brand-line {
-    font-size: 0.7rem;
-    letter-spacing: 0.035em;
+    font-size: 0.86rem;
+    letter-spacing: 0.015em;
   }
 
   .deal-card h2 {
-    font-size: 1rem;
-    line-height: 1.1;
+    font-size: 0.92rem;
+    line-height: 1.08;
   }
 
   .meta-labels {
@@ -1206,9 +1206,9 @@ tbody tr:last-child td {
   }
 
   .meta-pill {
-    min-height: 24px;
-    padding: 0 9px;
-    font-size: 0.72rem;
+    min-height: 22px;
+    padding: 0 8px;
+    font-size: 0.68rem;
   }
 
   .price-stack {
@@ -1216,35 +1216,35 @@ tbody tr:last-child td {
   }
 
   .price {
-    font-size: 1.68rem;
+    font-size: 1.5rem;
   }
 
   .unit-price {
     margin-bottom: 3px;
-    font-size: 0.78rem;
-  }
-
-  .savings-box {
-    min-height: 28px;
-    padding: 0 9px;
     font-size: 0.72rem;
   }
 
+  .savings-box {
+    min-height: 26px;
+    padding: 0 8px;
+    font-size: 0.68rem;
+  }
+
   .compare-strip {
-    gap: 10px;
-    font-size: 0.76rem;
+    gap: 9px;
+    font-size: 0.7rem;
   }
 
   .join-zone {
-    gap: 7px;
+    gap: 6px;
   }
 
   .join-cta {
-    min-height: 42px;
-    font-size: 0.94rem;
+    min-height: 40px;
+    font-size: 0.88rem;
   }
 
   .progress-head {
-    font-size: 0.74rem;
+    font-size: 0.7rem;
   }
 }

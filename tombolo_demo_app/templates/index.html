@@ -351,36 +351,7 @@
 
     function applySmartImageFit() {
       document.querySelectorAll(".deal-image").forEach(img => {
-        if (!mobileImageQuery.matches) {
-          resetSmartImageFit(img);
-          return;
-        }
-        if (img.classList.contains("manual-image-fit")) {
-          img.classList.remove("smart-fit");
-          return;
-        }
-        if (!img.complete || !img.naturalWidth || !img.naturalHeight) return;
-        try {
-          const bounds = analyzeImageBounds(img);
-          if (!bounds) {
-            resetSmartImageFit(img);
-            return;
-          }
-          const contentWidth = bounds.maxX - bounds.minX + 1;
-          const contentHeight = bounds.maxY - bounds.minY + 1;
-          const fillRatio = Math.max(contentWidth / bounds.width, contentHeight / bounds.height);
-          const scale = Math.min(1.55, Math.max(1, 0.9 / fillRatio));
-          const centerX = (bounds.minX + bounds.maxX) / 2 / bounds.width;
-          const centerY = (bounds.minY + bounds.maxY) / 2 / bounds.height;
-          const shiftX = ((0.5 - centerX) * 100).toFixed(2);
-          const shiftY = ((0.5 - centerY) * 100).toFixed(2);
-          img.style.setProperty("--smart-scale", scale.toFixed(3));
-          img.style.setProperty("--smart-x", `${shiftX}%`);
-          img.style.setProperty("--smart-y", `${shiftY}%`);
-          img.classList.add("smart-fit");
-        } catch (_) {
-          resetSmartImageFit(img);
-        }
+        resetSmartImageFit(img);
       });
     }
 
