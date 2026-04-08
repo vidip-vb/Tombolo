@@ -30,7 +30,7 @@
 
     <section class="grid deal-grid">
       {% for d in deals %}
-      <article class="deal-card" id="deal-{{ d.id }}">
+      <article class="deal-card{% if d.id in ['toilet_roll', 'wipes'] %} mobile-contain-image{% endif %}" id="deal-{{ d.id }}">
         <div class="card-top">
           <span class="badge badge-savings">-{{ d.avg_savings_pct }}%</span>
           {% if d.threshold_current >= d.threshold_total %}
