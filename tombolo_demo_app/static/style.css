@@ -206,7 +206,7 @@ body {
   aspect-ratio: 1 / 1;
   object-fit: contain;
   display: block;
-  background: #fff;
+  background: transparent;
 }
 
 .deal-image.manual-image-fit {
@@ -674,7 +674,7 @@ tbody tr:last-child td {
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid #e1e6f0;
-    background: #fff;
+    background: #f5f7fb;
     align-self: stretch;
     min-height: 222px;
   }
