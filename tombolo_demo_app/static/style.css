@@ -1286,7 +1286,7 @@ tbody tr:last-child td {
   }
 
   .deal-image.manual-image-fit {
-    transform: translate(var(--manual-x, 0), calc(var(--manual-y, 0) + 8%)) scale(var(--manual-scale, 1));
+    transform: translate(var(--manual-x, 0), calc(var(--manual-y, 0) + 4%)) scale(var(--manual-scale, 1));
   }
 }
 
