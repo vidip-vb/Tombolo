@@ -700,7 +700,11 @@ def create_app() -> Flask:
 
     @app.route("/admin/products")
     def admin_products() -> str:
-        deals = get_deals()
+        deals = []
+        for d in get_deals():
+            avg_comp = (float(d["amazon_price"]) + float(d["asda_price"])) / 2.0
+            avg_savings = (1 - (float(d["price"]) / avg_comp)) * 100 if avg_comp > 0 else 0
+            deals.append({**d, **deal_display_fields(d, round(avg_savings))})
         return render_template("admin.html", deals=deals)
 
     @app.route("/admin/data")
