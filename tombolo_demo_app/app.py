@@ -110,6 +110,17 @@ def create_app() -> Flask:
             return f"/static/photos/{png_name}"
         return image_url
 
+    def image_url_with_version(image_url: str) -> str:
+        if not image_url.startswith("/static/photos/"):
+            return image_url
+        clean_url = image_url.split("?", 1)[0]
+        image_path = APP_DIR / clean_url.lstrip("/")
+        try:
+            version = int(image_path.stat().st_mtime)
+        except FileNotFoundError:
+            return clean_url
+        return f"{clean_url}?v={version}"
+
     def normalize_deal(raw: dict[str, Any], *, fallback_id: str) -> dict[str, Any]:
         product_id = str(raw.get("id") or fallback_id).strip() or fallback_id
         threshold_total = clamp_int(raw.get("threshold_total"), 1, minimum=1)
@@ -583,7 +594,14 @@ def create_app() -> Flask:
             effective_current = int(d["threshold_current"]) + int(joined_qty.get(d["id"], 0))
             avg_comp = (float(d["amazon_price"]) + float(d["asda_price"])) / 2.0
             avg_savings = (1 - (float(d["price"]) / avg_comp)) * 100 if avg_comp > 0 else 0
-            deals_enriched.append({**d, "threshold_current": effective_current, "avg_savings_pct": round(avg_savings)})
+            deals_enriched.append(
+                {
+                    **d,
+                    "image_url": image_url_with_version(str(d["image_url"])),
+                    "threshold_current": effective_current,
+                    "avg_savings_pct": round(avg_savings),
+                }
+            )
         view_response = make_response(
             render_template(
                 "index.html",
@@ -650,6 +668,7 @@ def create_app() -> Flask:
             deal_view.append(
                 {
                     **d,
+                    "image_url": image_url_with_version(str(d["image_url"])),
                     "joins": joins,
                     "join_events": deal_counts[d["id"]]["join_events"],
                     "qty_1": qty_dist[d["id"]][1],
