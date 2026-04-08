@@ -67,6 +67,21 @@ DEFAULT_DEALS: list[dict[str, Any]] = [
         "eta_days": "3-5 days after deal closes",
         "image_url": "/static/photos/adapter.jpg",
     },
+    {
+        "id": "fairylqd",
+        "name": "Fairy Original Washing Up Liquid",
+        "brand_name": "Fairy",
+        "product_title": "Original Washing Up Liquid",
+        "quantity_label": "433ml",
+        "price": 0.99,
+        "amazon_price": 1.55,
+        "asda_price": 1.35,
+        "threshold_total": 300,
+        "threshold_current": 0,
+        "time_limit_days": 7,
+        "eta_days": "3-5 days after deal closes",
+        "image_url": "/static/photos/fairylqd.png",
+    },
 ]
 
 
@@ -434,6 +449,16 @@ def create_app() -> Flask:
             deals = default_deals_payload()
             save_deals(deals)
             return deals
+
+        existing_ids = {str(d["id"]) for d in deals}
+        missing_defaults = [
+            normalize_deal(default_deal, fallback_id=str(default_deal["id"]))
+            for default_deal in DEFAULT_DEALS
+            if str(default_deal["id"]) not in existing_ids
+        ]
+        if missing_defaults:
+            deals.extend(missing_defaults)
+            save_deals(deals)
 
         return deals
 
