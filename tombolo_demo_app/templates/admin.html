@@ -33,12 +33,21 @@
         <h2>Add New Product Card</h2>
         <p>Create a new product that will immediately appear on the live deals page.</p>
         <p class="small">Card structure now reads as: brand line -> product title -> characteristic chips -> price + derived unit price -> competitor savings.</p>
+        <p class="small">If you fill in `Brand name` and `Product title`, the live card uses those directly. `Full product name` is kept as a fallback and for legacy products.</p>
       </div>
       <form method="post" action="/admin/products" class="product-form" enctype="multipart/form-data">
         <div class="form-grid">
           <label>
-            <span>Full product name</span>
-            <input type="text" name="name" placeholder="e.g. Fairy Original Washing Up Liquid" required>
+            <span>Brand name</span>
+            <input type="text" name="brand_name" placeholder="e.g. Fairy">
+          </label>
+          <label>
+            <span>Product title</span>
+            <input type="text" name="product_title" placeholder="e.g. Original Washing Up Liquid">
+          </label>
+          <label>
+            <span>Full product name fallback</span>
+            <input type="text" name="name" placeholder="e.g. Fairy Original Washing Up Liquid">
           </label>
           <label>
             <span>Characteristics / chips</span>
@@ -97,10 +106,11 @@
               </div>
               {% endif %}
               <div class="product-summary-copy">
-                <h2>{{ d.brand or d.name }}</h2>
+                <h2>{{ d.brand or d.brand_name or d.name }}</h2>
                 {% if d.title and d.title != d.name %}
                 <p class="small">{{ d.title }}</p>
                 {% endif %}
+                <p class="small">Saved fields: brand=`{{ d.brand_name or "-" }}` · title=`{{ d.product_title or "-" }}`</p>
                 <p class="small">£{{ "%.2f"|format(d.price) }}{% if d.unit_price_label %} · {{ d.unit_price_label }}{% endif %}</p>
                 {% if d.meta_labels %}
                 <p class="small">Chips: {{ d.meta_labels|join(" · ") }}</p>
@@ -119,7 +129,7 @@
 
           <div class="editor-body">
             <p class="small">Qty split: <strong>1x={{ d.qty_1 }}</strong>, <strong>2x={{ d.qty_2 }}</strong>, <strong>3x={{ d.qty_3 }}</strong></p>
-            <p class="small">Live card preview: <strong>{{ d.brand or d.name }}</strong>{% if d.title and d.title != d.name %} -> {{ d.title }}{% endif %}{% if d.meta_labels %} -> {{ d.meta_labels|join(", ") }}{% endif %}{% if d.unit_price_label %} -> {{ d.unit_price_label }}{% endif %} -> {{ d.savings_box_text }}</p>
+            <p class="small">Live card preview: <strong>{{ d.brand or d.brand_name or d.name }}</strong>{% if d.title and d.title != d.name %} -> {{ d.title }}{% endif %}{% if d.meta_labels %} -> {{ d.meta_labels|join(", ") }}{% endif %}{% if d.unit_price_label %} -> {{ d.unit_price_label }}{% endif %} -> {{ d.savings_box_text }}</p>
             <progress value="{{ d.effective }}" max="{{ d.threshold_total }}"></progress>
 
             <form method="post" action="/admin/products/{{ d.id }}" class="product-form inline-product-form" enctype="multipart/form-data">
@@ -130,8 +140,16 @@
               {% endif %}
               <div class="form-grid">
                 <label>
-                  <span>Full product name</span>
-                  <input type="text" name="name" value="{{ d.name }}" required>
+                  <span>Brand name</span>
+                  <input type="text" name="brand_name" value="{{ d.brand_name or '' }}">
+                </label>
+                <label>
+                  <span>Product title</span>
+                  <input type="text" name="product_title" value="{{ d.product_title or '' }}">
+                </label>
+                <label>
+                  <span>Full product name fallback</span>
+                  <input type="text" name="name" value="{{ d.name }}">
                 </label>
                 <label>
                   <span>Characteristics / chips</span>

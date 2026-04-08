@@ -171,7 +171,10 @@ def create_app() -> Flask:
         return ""
 
     def deal_display_fields(deal: dict[str, Any], avg_savings_pct: int) -> dict[str, Any]:
-        brand, title = split_brand_and_name(str(deal["name"]))
+        brand = str(deal.get("brand_name") or "").strip()
+        title = str(deal.get("product_title") or "").strip()
+        if not brand and not title:
+            brand, title = split_brand_and_name(str(deal["name"]))
         return {
             "brand": brand,
             "title": title,
@@ -192,6 +195,8 @@ def create_app() -> Flask:
         return {
             "id": product_id,
             "name": str(raw.get("name") or "Untitled product").strip(),
+            "brand_name": str(raw.get("brand_name") or "").strip(),
+            "product_title": str(raw.get("product_title") or "").strip(),
             "quantity_label": str(raw.get("quantity_label") or "").strip(),
             "price": clamp_float(raw.get("price"), 0.0, minimum=0.0),
             "amazon_price": clamp_float(raw.get("amazon_price"), 0.0, minimum=0.0),
@@ -470,7 +475,11 @@ def create_app() -> Flask:
         return f"data:{mime_type};base64,{encoded}"
 
     def parse_deal_form(form: Any, files: Any, *, existing_id: str | None = None, current_image_url: str = "") -> dict[str, Any]:
+        brand_name = str(form.get("brand_name", "")).strip()
+        product_title = str(form.get("product_title", "")).strip()
         name = str(form.get("name", "")).strip()
+        if not name:
+            name = " ".join(part for part in [brand_name, product_title] if part).strip()
         fallback_id = existing_id or slugify(name)
         image_url = str(form.get("image_url", "")).strip()
         uploaded = files.get("image_file") if files else None
@@ -485,6 +494,8 @@ def create_app() -> Flask:
             {
                 "id": existing_id or fallback_id,
                 "name": name,
+                "brand_name": brand_name,
+                "product_title": product_title,
                 "quantity_label": form.get("quantity_label", ""),
                 "price": form.get("price", 0),
                 "amazon_price": form.get("amazon_price", 0),
@@ -501,7 +512,7 @@ def create_app() -> Flask:
             fallback_id=fallback_id,
         )
         if not deal["name"]:
-            deal["name"] = "Untitled product"
+            deal["name"] = " ".join(part for part in [deal["brand_name"], deal["product_title"]] if part).strip() or "Untitled product"
         return deal
 
     def get_joined_quantities() -> dict[str, int]:
