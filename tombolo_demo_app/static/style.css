@@ -1100,7 +1100,7 @@ tbody tr:last-child td {
 
 @media (min-width: 769px) {
   .deal-card {
-    padding: 16px 20px 14px;
+    padding: 16px 20px 16px;
   }
 
   .deal-main {
@@ -1169,7 +1169,7 @@ tbody tr:last-child td {
 
   .progress-head {
     font-size: 0.88rem;
-    margin-top: 10px;
+    margin-top: 14px;
   }
 }
 
@@ -1222,7 +1222,7 @@ tbody tr:last-child td {
   }
 
   .price {
-    font-size: 1.4rem;
+    font-size: 1.36rem;
   }
 
   .unit-price {
@@ -1247,8 +1247,8 @@ tbody tr:last-child td {
   }
 
   .join-cta {
-    min-height: 38px;
-    font-size: 0.82rem;
+    min-height: 36px;
+    font-size: 0.8rem;
   }
 
   .progress-head {
@@ -1259,6 +1259,6 @@ tbody tr:last-child td {
 
 @media (min-width: 769px) {
   .deal-grid {
-    row-gap: 28px;
+    row-gap: 36px;
   }
 }
