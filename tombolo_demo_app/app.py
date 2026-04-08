@@ -25,6 +25,11 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 USE_POSTGRES = DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")
 ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
+STATIC_IMAGE_OVERRIDES = {
+    "toilet_roll": "/static/photos/toilet_roll.png",
+    "wipes": "/static/photos/wipes.png",
+    "adapter": "/static/photos/adapter.png",
+}
 
 
 DEFAULT_DEALS: list[dict[str, Any]] = [
@@ -120,6 +125,14 @@ def create_app() -> Flask:
         except FileNotFoundError:
             return clean_url
         return f"{clean_url}?v={version}"
+
+    def resolved_product_image_url(product_id: str, image_url: str) -> str:
+        override = STATIC_IMAGE_OVERRIDES.get(product_id)
+        if override:
+            override_path = APP_DIR / override.lstrip("/")
+            if override_path.exists():
+                return image_url_with_version(override)
+        return image_url_with_version(image_url)
 
     def normalize_deal(raw: dict[str, Any], *, fallback_id: str) -> dict[str, Any]:
         product_id = str(raw.get("id") or fallback_id).strip() or fallback_id
@@ -597,7 +610,7 @@ def create_app() -> Flask:
             deals_enriched.append(
                 {
                     **d,
-                    "image_url": image_url_with_version(str(d["image_url"])),
+                    "image_url": resolved_product_image_url(str(d["id"]), str(d["image_url"])),
                     "threshold_current": effective_current,
                     "avg_savings_pct": round(avg_savings),
                 }
@@ -668,7 +681,7 @@ def create_app() -> Flask:
             deal_view.append(
                 {
                     **d,
-                    "image_url": image_url_with_version(str(d["image_url"])),
+                    "image_url": resolved_product_image_url(str(d["id"]), str(d["image_url"])),
                     "joins": joins,
                     "join_events": deal_counts[d["id"]]["join_events"],
                     "qty_1": qty_dist[d["id"]][1],
