@@ -50,16 +50,9 @@ flowchart TB
 
 The Flask application was built to test whether users understood the mechanism, responded to the savings, and progressed through the commitment funnel.
 
-<table>
-  <tr>
-    <td valign="top" width="44%">
-
 ### App screenshot
 
 ![Tombolo app preview](docs/images/Screenshot%202026-04-13%20at%2017.34.54.png)
-
-  </td>
-    <td valign="top" width="56%">
 
 ### What the interface captures
 
@@ -78,10 +71,6 @@ The Flask application was built to test whether users understood the mechanism, 
 - event logging across the interaction funnel
 - admin product management
 - admin data dashboard and CSV export
-
-  </td>
-  </tr>
-</table>
 
 ---
 
@@ -142,7 +131,7 @@ In short, Tombolo does not establish strong evidence of demand in a definitive s
 
 ### Results snapshot
 
-![Product interest versus conversion](docs/images/product-interest-vs-conversion.png)
+<img src="docs/images/product-interest-vs-conversion.png" alt="Product interest versus conversion" width="80%">
 
 This figure separates **interest** from **conversion**. Toilet roll generated the strongest overall attention signal, while several lower-volume staple products converted strongly once users entered the quantity-selection flow.
 
