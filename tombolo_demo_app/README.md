@@ -8,6 +8,8 @@ The project sits within a wider research argument developed in *The Logistics Se
 
 [Read the full project write-up on Substack](https://thelogisticsseries.substack.com/p/the-tombolo-pilot-study)
 
+**Jump to:** [Overview](#what-this-project-tests) · [Model](#how-the-model-works) · [App](#app-preview) · [Findings](#key-findings) · [Method](#methodology-notes) · [Run locally](#run-locally)
+
 ---
 
 ## What this project tests
@@ -48,20 +50,29 @@ flowchart TB
 
 The Flask application was built to test whether users understood the mechanism, responded to the savings, and progressed through the commitment funnel.
 
+<table>
+  <tr>
+    <td valign="top" width="44%">
+
 ### Product set
 
 <table>
   <tr>
-    <td align="center"><img src="static/photos/toilet_roll.png" width="120"><br><sub>Toilet roll</sub></td>
-    <td align="center"><img src="static/photos/wipes.png" width="120"><br><sub>Antibacterial wipes</sub></td>
-    <td align="center"><img src="static/photos/fairylqd.png" width="120"><br><sub>Washing-up liquid</sub></td>
+    <td align="center"><img src="static/photos/toilet_roll.png" width="82"><br><sub>Toilet roll</sub></td>
+    <td align="center"><img src="static/photos/wipes.png" width="58"><br><sub>Antibacterial wipes</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="static/photos/carexwash.png" width="120"><br><sub>Hand wash</sub></td>
-    <td align="center"><img src="static/photos/kitchenroll.png" width="120"><br><sub>Kitchen roll</sub></td>
-    <td align="center"><img src="static/photos/adapter.png" width="120"><br><sub>UK travel adapter</sub></td>
+    <td align="center"><img src="static/photos/fairylqd.png" width="58"><br><sub>Washing-up liquid</sub></td>
+    <td align="center"><img src="static/photos/carexwash.png" width="58"><br><sub>Hand wash</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="static/photos/kitchenroll.png" width="70"><br><sub>Kitchen roll</sub></td>
+    <td align="center"><img src="static/photos/adapter.png" width="66"><br><sub>UK travel adapter</sub></td>
   </tr>
 </table>
+
+  </td>
+    <td valign="top" width="56%">
 
 ### What the interface captures
 
@@ -72,7 +83,7 @@ The Flask application was built to test whether users understood the mechanism, 
 - active rejection versus passive exit
 - hesitation inside the funnel
 
-The app includes:
+### The app includes
 
 - a public-facing deal page
 - quantity picker and join flow
@@ -80,6 +91,10 @@ The app includes:
 - event logging across the interaction funnel
 - admin product management
 - admin data dashboard and CSV export
+
+  </td>
+  </tr>
+</table>
 
 ---
 
@@ -98,6 +113,10 @@ This setting was chosen because it offered:
 
 ## Key findings
 
+<table>
+  <tr>
+    <td valign="top" width="38%">
+
 The final dataset contained:
 
 | Metric | Value |
@@ -111,6 +130,9 @@ The final dataset contained:
 | Sessions with at least one join | 9 |
 | Session-level join rate | 9.6% |
 
+  </td>
+    <td valign="top" width="62%">
+
 ### What the results suggest
 
 - The model generated **real but limited behavioural engagement**
@@ -119,6 +141,23 @@ The final dataset contained:
 - The main challenge appears to be not just attention, but **confidence at the point of commitment**
 
 In short, Tombolo does not establish strong evidence of demand in a definitive sense, but it does suggest that the mechanism is behaviourally plausible enough to justify further testing.
+
+  </td>
+  </tr>
+</table>
+
+### At a glance
+
+- **301** tracked events across **94** sessions
+- **9.6%** of sessions included at least one join
+- The clearest engagement came from **routine household staples**
+- The main friction point appears to be **commitment confidence**, not basic interest
+
+### Results snapshot
+
+![Product interest versus conversion](docs/images/product-interest-vs-conversion.png)
+
+This figure separates **interest** from **conversion**. Toilet roll generated the strongest overall attention signal, while several lower-volume staple products converted strongly once users entered the quantity-selection flow.
 
 ---
 
