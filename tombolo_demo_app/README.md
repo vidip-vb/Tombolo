@@ -54,22 +54,9 @@ The Flask application was built to test whether users understood the mechanism, 
   <tr>
     <td valign="top" width="44%">
 
-### Product set
+### App screenshot
 
-<table>
-  <tr>
-    <td align="center"><img src="static/photos/toilet_roll.png" width="82"><br><sub>Toilet roll</sub></td>
-    <td align="center"><img src="static/photos/wipes.png" width="58"><br><sub>Antibacterial wipes</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="static/photos/fairylqd.png" width="58"><br><sub>Washing-up liquid</sub></td>
-    <td align="center"><img src="static/photos/carexwash.png" width="58"><br><sub>Hand wash</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="static/photos/kitchenroll.png" width="70"><br><sub>Kitchen roll</sub></td>
-    <td align="center"><img src="static/photos/adapter.png" width="66"><br><sub>UK travel adapter</sub></td>
-  </tr>
-</table>
+![Tombolo app preview](docs/images/Screenshot%202026-04-13%20at%2017.34.54.png)
 
   </td>
     <td valign="top" width="56%">
