@@ -254,17 +254,3 @@ That makes the project useful for behavioural testing, but results should be int
 
 </details>
 
----
-
-## Full write-up
-
-For the complete research framing, design logic, figures, and interpretation:
-
-**[The Tombolo Pilot Study](https://thelogisticsseries.substack.com/p/the-tombolo-pilot-study)**
-
----
-
-## Author
-
-**Vidip Bobba**  
-*The Logistics Series*
